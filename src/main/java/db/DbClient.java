@@ -33,6 +33,17 @@ public class DbClient {
         }
     }
 
+    // DELETE, UPDATE или INSERT; возвращает количество затронутых строк
+    public static int update(String sql, String uuid) {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, uuid);
+            return statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("SQL failed: " + sql, e);
+        }
+    }
+
     // Первая строка результата, разложенная в модель через mapper. Нет строк — падаем с понятным текстом, а не NullPointerException в тесте
     public static <T> T getRow(String sql, String uuid, RowMapper<T> mapper) {
         try (Connection connection = connect();

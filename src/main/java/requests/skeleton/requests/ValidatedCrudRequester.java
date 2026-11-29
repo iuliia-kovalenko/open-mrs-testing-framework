@@ -3,7 +3,6 @@ package requests.skeleton.requests;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import models.BaseModel;
-import models.PatientResponse;
 import requests.skeleton.Endpoint;
 import requests.skeleton.HttpRequest;
 import requests.skeleton.interfaces.CrudEndpointInterface;
@@ -18,15 +17,10 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
         this.crudRequester = new CrudRequester(requestSpecification, endpoint, responseSpecification);
     }
 
+    // созданного пациента для очистки запоминает сырой CrudRequester
     @Override
     public T post(BaseModel model) {
-        T response = (T) crudRequester.post(model).extract().as(endpoint.getResponseModel());
-
-        // запоминаем созданного пациента, чтобы удалить его после теста
-        if (endpoint == Endpoint.PATIENT && response instanceof PatientResponse createdPatient) {
-            CreatedPatientStorage.add(createdPatient.getUuid());
-        }
-        return response;
+        return (T) crudRequester.post(model).extract().as(endpoint.getResponseModel());
     }
 
     @Override
@@ -39,11 +33,17 @@ public class ValidatedCrudRequester<T extends BaseModel> extends HttpRequest imp
         return (T) crudRequester.update(uuid, model).extract().as(endpoint.getResponseModel());
     }
 
+    // Пациент только помечается voided = 1 и остаётся в базе, поэтому из storage его не убираем — его удалит очистка
     @Override
     public String delete(String uuid) {
-        String response = crudRequester.delete(uuid).extract().asString();
+        return crudRequester.delete(uuid).extract().asString();
+    }
 
-        // пациент удалён в тесте — убираем его из storage, чтобы очистка не удаляла его повторно
+    @Override
+    public String purge(String uuid) {
+        String response = crudRequester.purge(uuid).extract().asString();
+
+        // пациента в базе больше нет — убираем его из storage, чтобы очистка не удаляла его повторно
         if (endpoint == Endpoint.PATIENT) {
             CreatedPatientStorage.remove(uuid);
         }

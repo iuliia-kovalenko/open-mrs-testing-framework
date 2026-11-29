@@ -9,4 +9,5 @@ public interface CrudEndpointInterface {
     Object get(String uuid);                    // GET    /patient/{uuid}
     Object update(String uuid, BaseModel model); // POST   /visit/{uuid}
     Object delete(String uuid);                 // DELETE /patient/{uuid}
+    Object purge(String uuid);                  // DELETE /patient/{uuid}?purge=true
 }
