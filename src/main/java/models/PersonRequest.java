@@ -13,6 +13,6 @@ import java.util.List;
 @Builder
 public class PersonRequest extends BaseModel {
     private List<PersonNameRequest> names;
-    private String gender;      // M или F
+    private String gender;      // значение из Gender
     private String birthdate;   // 1990-05-10
 }

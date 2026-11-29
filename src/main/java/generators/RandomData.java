@@ -1,5 +1,6 @@
 package generators;
 
+import models.Gender;
 import org.apache.commons.lang3.RandomStringUtils;
 
 import java.util.Random;
@@ -17,8 +18,9 @@ public class RandomData {
         return RandomStringUtils.insecure().nextAlphabetic(8).toLowerCase();
     }
 
+    // Случайно только M или F: OTHER и UNKNOWN тест задаёт явно, если они нужны
     public static String getGender() {
-        return random.nextBoolean() ? "M" : "F";
+        return random.nextBoolean() ? Gender.MALE.getValue() : Gender.FEMALE.getValue();
     }
 
     public static int getAge() {

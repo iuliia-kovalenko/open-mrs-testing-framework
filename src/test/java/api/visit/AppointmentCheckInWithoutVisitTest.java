@@ -3,6 +3,7 @@ package api.visit;
 import base.BaseTest;
 import io.restassured.specification.RequestSpecification;
 import models.AppointmentResponse;
+import models.AppointmentStatus;
 import models.TestPatient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -29,12 +30,12 @@ public class AppointmentCheckInWithoutVisitTest extends BaseTest {
         AppointmentResponse appointment = AppointmentSteps.createAppointment(adminSpec, patient);
 
         // Шаг 1. Сменить статус на CheckedIn: POST /appointments/{uuid}/status-change, ожидаем 200
-        AppointmentSteps.changeStatus(adminSpec, appointment.getUuid(), "CheckedIn");
+        AppointmentSteps.changeStatus(adminSpec, appointment.getUuid(), AppointmentStatus.CHECKED_IN);
 
         // Шаг 3 тест-плана после шага 1: получить встречу — статус CheckedIn
         softly.check(() -> StepLogger.log("Проверить сохранённый статус CheckedIn", () -> {
             AppointmentResponse savedAppointment = AppointmentSteps.getAppointment(adminSpec, appointment.getUuid());
-            assertThat(savedAppointment.getStatus()).isEqualTo("CheckedIn");
+            assertThat(savedAppointment.getStatus()).isEqualTo(AppointmentStatus.CHECKED_IN.getValue());
         }));
         // правило R12: отметка о приходе через API визит не создаёт
         softly.check(() -> StepLogger.log("Проверить, что отметка о приходе не открыла визит", () -> {
@@ -42,12 +43,12 @@ public class AppointmentCheckInWithoutVisitTest extends BaseTest {
         }));
 
         // Шаг 2. Сменить статус на Completed, ожидаем 200
-        AppointmentSteps.changeStatus(adminSpec, appointment.getUuid(), "Completed");
+        AppointmentSteps.changeStatus(adminSpec, appointment.getUuid(), AppointmentStatus.COMPLETED);
 
         // Шаг 3 тест-плана после шага 2: получить встречу — статус Completed
         softly.check(() -> StepLogger.log("Проверить сохранённый статус Completed", () -> {
             AppointmentResponse savedAppointment = AppointmentSteps.getAppointment(adminSpec, appointment.getUuid());
-            assertThat(savedAppointment.getStatus()).isEqualTo("Completed");
+            assertThat(savedAppointment.getStatus()).isEqualTo(AppointmentStatus.COMPLETED.getValue());
         }));
     }
 }

@@ -5,6 +5,7 @@ import generators.TestDates;
 import io.restassured.specification.RequestSpecification;
 import models.AppointmentRequest;
 import models.AppointmentResponse;
+import models.AppointmentStatus;
 import models.TestPatient;
 import models.comparison.ModelAssertions;
 import org.junit.jupiter.api.DisplayName;
@@ -48,7 +49,7 @@ public class AppointmentTest extends BaseTest {
         softly.check(() -> StepLogger.log("Проверить, что UUID созданной встречи не пустой", () -> {
             assertThat(created.getUuid()).isNotBlank();}));
         softly.check(() -> StepLogger.log("Проверить, что встреча имеет статус Scheduled", () -> {
-            assertThat(created.getStatus()).isEqualTo("Scheduled");}));
+            assertThat(created.getStatus()).isEqualTo(AppointmentStatus.SCHEDULED.getValue());}));
         softly.check(() -> StepLogger.log("Проверить соответствие данных встречи запросу", () -> {
             ModelAssertions.assertThatModels(request, created).match();}));
         softly.check(() -> StepLogger.log("Проверить время начала встречи", () -> {

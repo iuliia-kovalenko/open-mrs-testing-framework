@@ -55,9 +55,10 @@ open-mrs-testing-framework
 │   ├── main/
 │   │   ├── java/
 │   │   │   ├── configs/           # Config: config.properties и параметры -D
-│   │   │   ├── db/                # SQL-проверки через JDBC
+│   │   │   ├── db/                # SQL-проверки через JDBC: DbClient, DbQueries, DbSteps
+│   │   │   │   └── rows/          # модели строк таблиц
 │   │   │   ├── generators/        # случайные данные и даты
-│   │   │   ├── models/            # модели запросов и ответов
+│   │   │   ├── models/            # модели запросов и ответов, enum значений
 │   │   │   │   └── comparison/    # сравнение запроса с ответом
 │   │   │   ├── reporting/         # шаги Allure
 │   │   │   ├── requests/

@@ -33,16 +33,16 @@ public class DbClient {
         }
     }
 
-    // Значение колонки column из первой строки результата (null, если строк нет)
-    public static String getValue(String sql, String uuid, String column) {
+    // Первая строка результата, разложенная в модель через mapper. Нет строк — падаем с понятным текстом, а не NullPointerException в тесте
+    public static <T> T getRow(String sql, String uuid, RowMapper<T> mapper) {
         try (Connection connection = connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, uuid);
             try (ResultSet resultSet = statement.executeQuery()) {
-                if (resultSet.next()) {
-                    return resultSet.getString(column);
+                if (!resultSet.next()) {
+                    throw new IllegalStateException("No rows for uuid " + uuid + ": " + sql);
                 }
-                return null;
+                return mapper.map(resultSet);
             }
         } catch (SQLException e) {
             throw new RuntimeException("SQL failed: " + sql, e);
