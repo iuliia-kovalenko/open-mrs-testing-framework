@@ -135,7 +135,7 @@
   <!-- Side column -->
   <rect class="side" x="760" y="20" width="220" height="52" rx="8"/>
   <text class="t-cls" x="870" y="41" text-anchor="middle">db</text>
-  <text class="t-desc" x="870" y="59" text-anchor="middle">DbClient · DbQueries</text>
+  <text class="t-desc" x="870" y="59" text-anchor="middle">DbSteps · DbClient · DbQueries</text>
   <line class="arr" x1="700" y1="46" x2="757" y2="46" marker-end="url(#ah1)"/>
   <text class="t-arrow" x="730" y="40" text-anchor="middle">SQL</text>
 

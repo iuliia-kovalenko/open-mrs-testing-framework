@@ -19,6 +19,6 @@ public class AppointmentResponse extends BaseModel {
     private Long startDateTime;
     private Long endDateTime;
     private String appointmentKind;
-    private String status;      // Scheduled, CheckedIn, Completed, Cancelled, Missed
+    private String status;      // значение из AppointmentStatus
     private String comments;
 }

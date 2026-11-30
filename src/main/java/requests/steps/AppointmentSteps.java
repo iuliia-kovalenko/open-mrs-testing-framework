@@ -29,7 +29,7 @@ public class AppointmentSteps {
                 .locationUuid(ReferenceSteps.getLocationUuid())
                 .startDateTime(TestDates.format(start))
                 .endDateTime(TestDates.format(start.plusMinutes(30)))
-                .appointmentKind("Scheduled")
+                .appointmentKind(AppointmentKind.SCHEDULED.getValue())
                 .comments("autotest")
                 .build();
     }
@@ -58,14 +58,14 @@ public class AppointmentSteps {
     public static AppointmentResponse changeStatus(
             RequestSpecification spec,
             String appointmentUuid,
-            String status) {
+            AppointmentStatus status) {
 
-        return StepLogger.log("Изменить статус записи на " + status,
+        return StepLogger.log("Изменить статус записи на " + status.getValue(),
                 () -> new ValidatedActionRequester<AppointmentResponse>(
                         spec,
                         Endpoint.APPOINTMENT_STATUS_CHANGE,
                         ResponseSpecs.requestReturnsOk())
-                        .post(new StatusChangeRequest(status),
+                        .post(new StatusChangeRequest(status.getValue()),
                                 appointmentUuid));
     }
 

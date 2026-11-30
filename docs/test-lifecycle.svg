@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="252" style="color:#44575e" viewBox="0 0 1000 252" role="img" aria-label="Порядок выполнения теста: BeforeEach создаёт softly; тело теста вызывает Steps и проверки; первый AfterEach вызывает assertAll; второй AfterEach удаляет созданных пациентов, uuid которых запомнил storage.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="252" style="color:#44575e" viewBox="0 0 1000 252" role="img" aria-label="Порядок выполнения теста: BeforeEach создаёт softly; тело теста вызывает Steps и проверки; первый AfterEach вызывает assertAll; второй AfterEach по uuid из storage удаляет данные пациентов SQL-запросами, а самих пациентов — через API с purge.">
   <title>Жизнь одного теста</title>
   <style>
     .band { fill: #ecf2f3; stroke: #d3dee1; }
@@ -75,8 +75,8 @@
   <rect class="side" x="832" y="118" width="148" height="98" rx="8"/>
   <text class="t-cls-s" x="906" y="140" text-anchor="middle">CreatedPatientStorage</text>
   <text class="t-cls-s" x="906" y="158" text-anchor="middle">.deleteAll()</text>
-  <text class="t-desc" x="906" y="178" text-anchor="middle">DELETE /patient/{uuid}</text>
-  <text class="t-desc" x="906" y="196" text-anchor="middle">→ voided = 1</text>
+  <text class="t-desc" x="906" y="178" text-anchor="middle">SQL: данные пациента</text>
+  <text class="t-desc" x="906" y="196" text-anchor="middle">API: purge пациента</text>
 
   <path class="arr-d" d="M319 216 V240 H950 V219" marker-end="url(#ah3)"/>
   <text class="t-arrow" x="620" y="234" text-anchor="middle">uuid созданных пациентов</text>

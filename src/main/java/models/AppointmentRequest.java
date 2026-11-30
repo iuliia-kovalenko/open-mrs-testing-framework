@@ -6,7 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 
-// Тело POST /appointment. Время — строка 2026-11-24T10:00:00.000+0000, appointmentKind — "Scheduled"
+// Тело POST /appointment. Время — строка 2026-11-24T10:00:00.000+0000, appointmentKind — значение из AppointmentKind
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

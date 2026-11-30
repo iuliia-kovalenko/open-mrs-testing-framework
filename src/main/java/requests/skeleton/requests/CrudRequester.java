@@ -1,5 +1,6 @@
 package requests.skeleton.requests;
 
+import io.restassured.response.Response;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
@@ -7,6 +8,7 @@ import models.BaseModel;
 import requests.skeleton.Endpoint;
 import requests.skeleton.HttpRequest;
 import requests.skeleton.interfaces.CrudEndpointInterface;
+import requests.storage.CreatedPatientStorage;
 
 import static io.restassured.RestAssured.given;
 
@@ -18,10 +20,18 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
 
     @Override
     public ValidatableResponse post(BaseModel model) {
-        return given()
+        Response response = given()
                 .spec(requestSpecification)
                 .body(model)
-                .post(endpoint.getUrl())
+                .post(endpoint.getUrl());
+
+        // Запоминаем созданного пациента для очистки до проверки статуса: так он не потеряется,
+        // даже если негативный кейс ждал ошибку, а сервер его создал и ответил 201
+        if (endpoint == Endpoint.PATIENT && response.statusCode() == 201) {
+            CreatedPatientStorage.add(response.path("uuid"));
+        }
+
+        return response
                 .then()
                 .assertThat()
                 .spec(responseSpecification);
@@ -56,6 +66,18 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
         return given()
                 .spec(requestSpecification)
                 .queryParam("reason", "autotest")
+                .delete(endpoint.getUrl() + "/" + uuid)
+                .then()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    // purge=true — запись удаляется из базы совсем. Сервер удалит её, только если на неё не ссылаются другие таблицы
+    @Override
+    public ValidatableResponse purge(String uuid) {
+        return given()
+                .spec(requestSpecification)
+                .queryParam("purge", true)
                 .delete(endpoint.getUrl() + "/" + uuid)
                 .then()
                 .assertThat()

@@ -15,7 +15,7 @@ Java 21, Maven, JUnit 5, RestAssured, Lombok, AssertJ, Allure, JDBC (MariaDB), D
 - Тест вызывает Steps, Steps передают запрос Requester-у, Requester отправляет его в OpenMRS по `Endpoint` и спецификациям (схема ниже).
 - Тестовые данные случайные (`RandomModelGenerator`), UUID справочников запрашиваются у сервера.
 - Проверки — AssertJ `SoftAssertions` с шагами Allure; запрос и ответ сравниваются по правилам из `model-comparison.properties`.
-- Созданные пациенты удаляются после каждого теста.
+- После каждого теста созданные данные удаляются полностью: визиты, приёмы, показатели и встречи — SQL-запросами, сам пациент — через API с `purge=true`.
 - Сквозной сценарий E2E-02 дополнительно проверяет записи в базе через JDBC.
 - Приоритет кейса задаётся тегом `@Tag("P0")`; профиль `smoke` запускает кейсы P0.
 
@@ -55,9 +55,10 @@ open-mrs-testing-framework
 │   ├── main/
 │   │   ├── java/
 │   │   │   ├── configs/           # Config: config.properties и параметры -D
-│   │   │   ├── db/                # SQL-проверки через JDBC
+│   │   │   ├── db/                # SQL-проверки через JDBC: DbClient, DbQueries, DbSteps
+│   │   │   │   └── rows/          # модели строк таблиц
 │   │   │   ├── generators/        # случайные данные и даты
-│   │   │   ├── models/            # модели запросов и ответов
+│   │   │   ├── models/            # модели запросов и ответов, enum значений
 │   │   │   │   └── comparison/    # сравнение запроса с ответом
 │   │   │   ├── reporting/         # шаги Allure
 │   │   │   ├── requests/

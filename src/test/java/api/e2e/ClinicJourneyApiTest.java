@@ -3,6 +3,8 @@ package api.e2e;
 import base.BaseTest;
 import db.DbClient;
 import db.DbQueries;
+import db.DbSteps;
+import db.rows.*;
 import generators.RandomModelGenerator;
 import generators.TestDates;
 import io.restassured.specification.RequestSpecification;
@@ -49,20 +51,23 @@ public class ClinicJourneyApiTest extends BaseTest {
         // ---------- Шаг 2. SQL: в каждой таблице одна действующая запись, данные совпадают ----------
         softly.check(() -> StepLogger.log("Проверить запись в таблице person", () -> {
             assertThat(DbClient.countRows(DbQueries.PERSON, patient.getUuid())).isEqualTo(1);
-            assertThat(DbClient.getValue(DbQueries.PERSON, patient.getUuid(), "gender")).isEqualTo(patient.getGender());
-            assertThat(DbClient.getValue(DbQueries.PERSON, patient.getUuid(), "birthdate")).isEqualTo(patient.getBirthdate());
+            PersonRow personRow = DbSteps.getPerson(patient.getUuid());
+            assertThat(personRow.getGender()).isEqualTo(patient.getGender());
+            assertThat(personRow.getBirthdate()).isEqualTo(patient.getBirthdate());
         }));
         softly.check(() -> StepLogger.log("Проверить запись в таблице person_name", () -> {
             assertThat(DbClient.countRows(DbQueries.PERSON_NAME, patient.getUuid())).isEqualTo(1);
-            assertThat(DbClient.getValue(DbQueries.PERSON_NAME, patient.getUuid(), "given_name")).isEqualTo(patient.getGivenName());
-            assertThat(DbClient.getValue(DbQueries.PERSON_NAME, patient.getUuid(), "family_name")).isEqualTo(patient.getFamilyName());
+            PersonNameRow personNameRow = DbSteps.getPersonName(patient.getUuid());
+            assertThat(personNameRow.getGivenName()).isEqualTo(patient.getGivenName());
+            assertThat(personNameRow.getFamilyName()).isEqualTo(patient.getFamilyName());
         }));
         softly.check(() -> StepLogger.log("Проверить запись в таблице patient", () -> {
             assertThat(DbClient.countRows(DbQueries.PATIENT, patient.getUuid())).isEqualTo(1);
         }));
         softly.check(() -> StepLogger.log("Проверить запись в таблице patient_identifier", () -> {
             assertThat(DbClient.countRows(DbQueries.PATIENT_IDENTIFIER, patient.getUuid())).isEqualTo(1);
-            assertThat(DbClient.getValue(DbQueries.PATIENT_IDENTIFIER, patient.getUuid(), "identifier")).isEqualTo(patient.getOpenMrsId());
+            PatientIdentifierRow identifierRow = DbSteps.getPatientIdentifier(patient.getUuid());
+            assertThat(identifierRow.getIdentifier()).isEqualTo(patient.getOpenMrsId());
         }));
 
         // ---------- Шаг 3. Сценарии 2 и 3 — запись на встречу и приём ----------
@@ -73,7 +78,7 @@ public class ClinicJourneyApiTest extends BaseTest {
 
         AppointmentResponse savedAppointment = AppointmentSteps.getAppointment(adminSpec, appointment.getUuid());
         softly.check(() -> StepLogger.log("Проверить, что встреча в статусе Scheduled", () -> {
-            assertThat(savedAppointment.getStatus()).isEqualTo("Scheduled");
+            assertThat(savedAppointment.getStatus()).isEqualTo(AppointmentStatus.SCHEDULED.getValue());
         }));
 
         // createAppointmentRequest ставит встречу на завтра в 10:00 — ищем за этот день
@@ -85,10 +90,10 @@ public class ClinicJourneyApiTest extends BaseTest {
 
         // Сценарий 3: визит, CheckedIn, показатели, Completed, закрытие визита
         VisitResponse visit = VisitSteps.startVisit(adminSpec, patient);
-        AppointmentSteps.changeStatus(adminSpec, appointment.getUuid(), "CheckedIn");
+        AppointmentSteps.changeStatus(adminSpec, appointment.getUuid(), AppointmentStatus.CHECKED_IN);
         VitalsData vitals = RandomModelGenerator.generate(VitalsData.class);
         EncounterResponse encounter = EncounterSteps.recordVitals(adminSpec, visit, vitals);
-        AppointmentSteps.changeStatus(adminSpec, appointment.getUuid(), "Completed");
+        AppointmentSteps.changeStatus(adminSpec, appointment.getUuid(), AppointmentStatus.COMPLETED);
         VisitSteps.closeVisit(adminSpec, visit.getUuid());
 
         List<VisitResponse> activeVisits = VisitSteps.getActiveVisits(adminSpec, patient.getUuid());
@@ -98,14 +103,16 @@ public class ClinicJourneyApiTest extends BaseTest {
 
         // ---------- Шаг 4. SQL: визит закрыт, все показатели сохранены, встреча в статусе Completed ----------
         softly.check(() -> StepLogger.log("Проверить запись в таблице visit", () -> {
-            assertThat(DbClient.getValue(DbQueries.VISIT, visit.getUuid(), "date_stopped")).isNotNull();
+            VisitRow visitRow = DbSteps.getVisit(visit.getUuid());
+            assertThat(visitRow.getDateStopped()).isNotNull();
         }));
         // в VitalsData пять показателей: вес, рост, температура, верхнее и нижнее давление
         softly.check(() -> StepLogger.log("Проверить показатели в таблице obs", () -> {
             assertThat(DbClient.countRows(DbQueries.OBS_OF_ENCOUNTER, encounter.getUuid())).isEqualTo(5);
         }));
         softly.check(() -> StepLogger.log("Проверить запись в таблице patient_appointment", () -> {
-            assertThat(DbClient.getValue(DbQueries.APPOINTMENT, appointment.getUuid(), "status")).isEqualTo("Completed");
+            AppointmentRow appointmentRow = DbSteps.getAppointment(appointment.getUuid());
+            assertThat(appointmentRow.getStatus()).isEqualTo(AppointmentStatus.COMPLETED.getValue());
         }));
     }
 }
