@@ -54,18 +54,22 @@ open-mrs-testing-framework
 ├── src/
 │   ├── main/
 │   │   ├── java/
-│   │   │   ├── configs/           # Config: config.properties и параметры -D
-│   │   │   ├── db/                # SQL-проверки через JDBC: DbClient, DbQueries, DbSteps
-│   │   │   │   └── rows/          # модели строк таблиц
-│   │   │   ├── generators/        # случайные данные и даты
-│   │   │   ├── models/            # модели запросов и ответов, enum значений
-│   │   │   │   └── comparison/    # сравнение запроса с ответом
-│   │   │   ├── reporting/         # шаги Allure
-│   │   │   ├── requests/
-│   │   │   │   ├── skeleton/      # Endpoint, интерфейсы, Requester-ы
-│   │   │   │   ├── steps/         # Steps: данные, предусловия, чтение
-│   │   │   │   └── storage/       # созданные пациенты для очистки
-│   │   │   └── specs/             # RequestSpecs, ResponseSpecs
+│   │   │   ├── api/               # всё для работы с REST API
+│   │   │   │   ├── configs/       # Config: config.properties и параметры -D
+│   │   │   │   ├── db/            # SQL-проверки через JDBC: DbClient, DbQueries, DbSteps
+│   │   │   │   │   └── rows/      # модели строк таблиц
+│   │   │   │   ├── generators/    # случайные данные и даты
+│   │   │   │   ├── models/        # модели запросов и ответов, enum значений
+│   │   │   │   │   └── comparison/  # сравнение запроса с ответом
+│   │   │   │   ├── requests/
+│   │   │   │   │   ├── skeleton/  # Endpoint, интерфейсы, Requester-ы
+│   │   │   │   │   └── steps/     # Steps: данные, предусловия, чтение
+│   │   │   │   └── specs/         # RequestSpecs, ResponseSpecs
+│   │   │   └── common/            # общее для API- и UI-тестов
+│   │   │       ├── annotations/   # @WithPatient, @WithActiveVisit, @WithAppointment
+│   │   │       ├── extensions/    # TestDataExtension: готовит данные по аннотациям
+│   │   │       ├── reporting/     # шаги Allure
+│   │   │       └── storage/       # созданные пациенты для очистки
 │   │   └── resources/
 │   │       ├── config.properties
 │   │       └── model-comparison.properties

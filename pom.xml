@@ -50,7 +50,7 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
+            <!-- без scope test: аннотации и extensions лежат в src/main (common), им нужен JUnit -->
         </dependency>
         <dependency>
             <groupId>org.junit.platform</groupId>

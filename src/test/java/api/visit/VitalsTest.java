@@ -1,23 +1,23 @@
 package api.visit;
 
+import common.annotations.WithActiveVisit;
+import common.annotations.WithPatient;
 import base.BaseTest;
-import generators.RandomModelGenerator;
+import api.generators.RandomModelGenerator;
 import io.restassured.specification.RequestSpecification;
-import models.EncounterResponse;
-import models.ObsResponse;
-import models.RefResponse;
-import models.TestPatient;
-import models.VisitResponse;
-import models.VitalsData;
+import api.models.EncounterResponse;
+import api.models.ObsResponse;
+import api.models.RefResponse;
+import api.models.TestPatient;
+import api.models.VisitResponse;
+import api.models.VitalsData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import reporting.StepLogger;
-import requests.steps.EncounterSteps;
-import requests.steps.PatientSteps;
-import requests.steps.ReferenceSteps;
-import requests.steps.VisitSteps;
-import specs.RequestSpecs;
+import common.reporting.StepLogger;
+import api.requests.steps.EncounterSteps;
+import api.requests.steps.ReferenceSteps;
+import api.specs.RequestSpecs;
 
 import java.util.List;
 
@@ -29,13 +29,11 @@ public class VitalsTest extends BaseTest {
     @Test
     @Tag("P0")
     @DisplayName("VIS-05: показатели (вес, рост, температура, давление) сохраняются и читаются")
-    public void vitalsAreSavedAndRead() {
+    @WithPatient // ПУ-4: пациент создан через API
+    @WithActiveVisit // ПУ-6: для пациента открыт активный визит
+    public void vitalsAreSavedAndRead(TestPatient patient, VisitResponse visit) {
         // ПУ-2: запросы от имени admin
         RequestSpecification adminSpec = RequestSpecs.adminSpec();
-        // ПУ-4: пациент создан через API
-        TestPatient patient = PatientSteps.createPatient(adminSpec);
-        // ПУ-6: для пациента открыт активный визит
-        VisitResponse visit = VisitSteps.startVisit(adminSpec, patient);
 
         // Генерируем один набор показателей для запроса и проверки ответа.
         VitalsData vitals = RandomModelGenerator.generate(VitalsData.class);
