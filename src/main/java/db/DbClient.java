@@ -1,0 +1,62 @@
+package db;
+
+import configs.Config;
+
+import java.sql.*;
+
+// ПУ-9: SQL-запросы к базе стенда через JDBC.
+// Каждый метод открывает соединение, выполняет один запрос и закрывает соединение (try-with-resources).
+// Значения подставляются через «?» (PreparedStatement), а не склейкой строк — так нет SQL-инъекций.
+public class DbClient {
+
+    private static Connection connect() throws SQLException {
+        return DriverManager.getConnection(
+                Config.getProperty("db.url"),
+                Config.getProperty("db.user"),
+                Config.getProperty("db.password"));
+    }
+
+    // Количество строк, которые вернул запрос
+    public static int countRows(String sql, String uuid) {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, uuid);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                int count = 0;
+                while (resultSet.next()) {
+                    count++;
+                }
+                return count;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("SQL failed: " + sql, e);
+        }
+    }
+
+    // DELETE, UPDATE или INSERT; возвращает количество затронутых строк
+    public static int update(String sql, String uuid) {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, uuid);
+            return statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("SQL failed: " + sql, e);
+        }
+    }
+
+    // Первая строка результата, разложенная в модель через mapper. Нет строк — падаем с понятным текстом, а не NullPointerException в тесте
+    public static <T> T getRow(String sql, String uuid, RowMapper<T> mapper) {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, uuid);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    throw new IllegalStateException("No rows for uuid " + uuid + ": " + sql);
+                }
+                return mapper.map(resultSet);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("SQL failed: " + sql, e);
+        }
+    }
+}
