@@ -21,7 +21,12 @@ public class AppointmentSteps {
     public static AppointmentRequest createAppointmentRequest(
             TestPatient patient) {
 
-        ZonedDateTime start = TestDates.tomorrowAt(10);
+        return createAppointmentRequest(patient, TestDates.tomorrowAt(10));
+    }
+
+    // Формирование запроса встречи на 30 минут с указанного времени
+    public static AppointmentRequest createAppointmentRequest(
+            TestPatient patient, ZonedDateTime start) {
 
         return AppointmentRequest.builder()
                 .patientUuid(patient.getUuid())
@@ -40,6 +45,14 @@ public class AppointmentSteps {
 
         return createAppointment(spec,
                 createAppointmentRequest(patient));
+    }
+
+    // ПУ-5 с выбранным временем начала, например на сегодня для списка встреч в UI (VIS-01)
+    public static AppointmentResponse createAppointment(
+            RequestSpecification spec, TestPatient patient, ZonedDateTime start) {
+
+        return createAppointment(spec,
+                createAppointmentRequest(patient, start));
     }
 
     // Создание встречи по готовому запросу

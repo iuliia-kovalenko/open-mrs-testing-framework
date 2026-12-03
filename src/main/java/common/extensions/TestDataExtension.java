@@ -14,12 +14,14 @@ import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.jupiter.api.extension.ParameterResolver;
 import org.junit.platform.commons.support.AnnotationSupport;
+import api.generators.TestDates;
 import api.requests.steps.AppointmentSteps;
 import api.requests.steps.PatientSteps;
 import api.requests.steps.VisitSteps;
 import api.specs.RequestSpecs;
 
 import java.lang.annotation.Annotation;
+import java.time.ZonedDateTime;
 import java.util.Map;
 
 // Готовит данные по аннотациям @WithPatient, @WithActiveVisit, @WithAppointment
@@ -66,7 +68,10 @@ public class TestDataExtension implements BeforeTestExecutionCallback, Parameter
             store.put(VisitResponse.class, VisitSteps.startVisit(adminSpec, patient));
         }
         if (withAppointment) {
-            store.put(AppointmentResponse.class, AppointmentSteps.createAppointment(adminSpec, patient));
+            ZonedDateTime start = findAnnotation(context, WithAppointment.class).today()
+                    ? TestDates.todayAt(10)
+                    : TestDates.tomorrowAt(10);
+            store.put(AppointmentResponse.class, AppointmentSteps.createAppointment(adminSpec, patient, start));
         }
     }
 
@@ -84,6 +89,13 @@ public class TestDataExtension implements BeforeTestExecutionCallback, Parameter
                     + " не подготовлен: добавьте над тестом @" + SUPPORTED_TYPES.get(type).getSimpleName());
         }
         return value;
+    }
+
+    // Аннотация с метода, а если её там нет — с класса
+    private static <A extends Annotation> A findAnnotation(ExtensionContext context, Class<A> annotation) {
+        return AnnotationSupport.findAnnotation(context.getTestMethod(), annotation)
+                .or(() -> AnnotationSupport.findAnnotation(context.getTestClass(), annotation))
+                .orElseThrow();
     }
 
     // Аннотация над методом или над классом теста

@@ -29,6 +29,12 @@ public class TestDates {
         return now().toLocalDate().minusYears(age).format(DATE);
     }
 
+    // Сегодня в указанный час (встреча в прошлом допустима — правило R9)
+    public static ZonedDateTime todayAt(int hour) {
+        return now().toLocalDate()
+                .atTime(hour, 0).atZone(ZoneOffset.UTC);
+    }
+
     // Завтра в указанный час
     public static ZonedDateTime tomorrowAt(int hour) {
         return now().toLocalDate().plusDays(1)

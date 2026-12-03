@@ -46,4 +46,11 @@ public class RequestSpecs {
                 .addHeader("Authorization", basicHeader)
                 .build();
     }
+
+    // Запросы в рамках уже открытой сессии: OpenMRS узнаёт её по cookie JSESSIONID
+    public static RequestSpecification sessionSpec(String sessionId) {
+        return defaultRequestBuilder()
+                .addCookie("JSESSIONID", sessionId)
+                .build();
+    }
 }

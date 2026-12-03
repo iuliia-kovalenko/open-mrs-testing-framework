@@ -20,6 +20,10 @@ public class DbCleanupQueries {
             "DELETE FROM patient_appointment_audit WHERE appointment_id IN "
                     + "(SELECT patient_appointment_id FROM patient_appointment WHERE patient_id = " + PATIENT_ID + ")",
             "DELETE FROM patient_appointment WHERE patient_id = " + PATIENT_ID,
+            // диагнозы и врачи приёма (их создаёт заметка к визиту в UI) ссылаются на приём
+            "DELETE FROM encounter_diagnosis WHERE patient_id = " + PATIENT_ID,
+            "DELETE FROM encounter_provider WHERE encounter_id IN "
+                    + "(SELECT encounter_id FROM encounter WHERE patient_id = " + PATIENT_ID + ")",
             // приёмы ссылаются на визит, поэтому удаляются раньше визитов
             "DELETE FROM encounter WHERE patient_id = " + PATIENT_ID,
             "DELETE FROM visit WHERE patient_id = " + PATIENT_ID);

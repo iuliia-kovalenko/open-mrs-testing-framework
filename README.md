@@ -39,7 +39,14 @@ Java 21, Maven, JUnit 5, RestAssured, Lombok, AssertJ, Allure, JDBC (MariaDB), D
    ```bash
    docker compose run --rm tests
    ```
-4. Посмотреть отчёт Allure:
+4. Только API- или только UI-тесты: `mvn test -Papi`, `mvn test -Pui`.
+   UI-тесты запускают браузер в Selenoid (поднимается вместе со стендом, `docker compose up -d`).
+   Образ браузера Selenoid сам не скачивает — один раз перед первым запуском:
+   ```bash
+   scripts/pull-browser-images.sh
+   ```
+   Сессии браузеров с VNC видны в Selenoid UI: http://localhost:6567
+5. Посмотреть отчёт Allure:
    ```bash
    mvn allure:serve
    ```
@@ -48,8 +55,11 @@ Java 21, Maven, JUnit 5, RestAssured, Lombok, AssertJ, Allure, JDBC (MariaDB), D
 
 ```text
 open-mrs-testing-framework
+├── config/
+│   └── browsers.json              # браузеры Selenoid для UI-тестов
 ├── docs/                          # схемы для README
 ├── scripts/
+│   ├── pull-browser-images.sh     # скачать образ браузера для Selenoid
 │   └── wait-for-stand.sh          # ожидание готовности стенда
 ├── src/
 │   ├── main/
@@ -65,19 +75,24 @@ open-mrs-testing-framework
 │   │   │   │   │   ├── skeleton/  # Endpoint, интерфейсы, Requester-ы
 │   │   │   │   │   └── steps/     # Steps: данные, предусловия, чтение
 │   │   │   │   └── specs/         # RequestSpecs, ResponseSpecs
-│   │   │   └── common/            # общее для API- и UI-тестов
-│   │   │       ├── annotations/   # @WithPatient, @WithActiveVisit, @WithAppointment
-│   │   │       ├── extensions/    # TestDataExtension: готовит данные по аннотациям
-│   │   │       ├── reporting/     # шаги Allure
-│   │   │       └── storage/       # созданные пациенты для очистки
+│   │   │   ├── common/            # общее для API- и UI-тестов
+│   │   │   │   ├── annotations/   # @WithPatient, @WithActiveVisit, @WithAppointment, @AdminSession, @Browsers
+│   │   │   │   ├── assertions/    # AppointmentAssert, ObservationsAssert: проверки данных из API
+│   │   │   │   ├── extensions/    # готовят данные, вход в UI и пропуск по браузеру
+│   │   │   │   ├── reporting/     # шаги Allure
+│   │   │   │   └── storage/       # созданные пациенты для очистки
+│   │   │   └── ui/
+│   │   │       ├── elements/      # BaseElement и элементы страниц
+│   │   │       └── pages/         # BasePage и Page Object
 │   │   └── resources/
 │   │       ├── config.properties
 │   │       └── model-comparison.properties
 │   └── test/
 │       └── java/
 │           ├── api/               # тесты: auth, patient, appointment, visit, e2e
-│           └── base/              # BaseTest: softly и очистка данных
-├── docker-compose.yml             # стенд OpenMRS и сервис tests
+│           ├── base/              # BaseTest: softly и очистка данных
+│           └── ui/                # BaseUiTest: Selenide и Selenoid; UI-тесты
+├── docker-compose.yml             # стенд OpenMRS, Selenoid и сервис tests
 ├── pom.xml
 └── README.md
 ```

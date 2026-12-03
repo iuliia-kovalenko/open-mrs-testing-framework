@@ -100,6 +100,31 @@ services:
       bash -c "scripts/wait-for-stand.sh http://gateway/openmrs/ws/rest/v1/session 1500
       && mvn -B test -Psmoke -Dserver=http://gateway:80 -Ddb.url=jdbc:mariadb://db:3306/openmrs"
 
+  # Наш сервис, в файле продукта его нет: Selenoid запускает браузеры для UI-тестов в контейнерах.
+  # Браузеры подключаются к сети стенда (openmrs_default), поэтому открывают фронт по адресу http://gateway.
+  # Образы браузеров (config/browsers.json) Selenoid сам не скачивает: scripts/pull-browser-images.sh
+  selenoid:
+    image: aerokube/selenoid:latest
+    restart: "unless-stopped"
+    environment:
+      DOCKER_API_VERSION: "1.40"
+    ports:
+      - "4444:4444"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/:/etc/selenoid/:ro
+    command: ["-container-network", "openmrs_default"]
+
+  # Веб-интерфейс Selenoid: http://localhost:6567 — список сессий, VNC и логи браузеров
+  selenoid-ui:
+    image: aerokube/selenoid-ui:latest
+    restart: "unless-stopped"
+    ports:
+      - "6567:8080"
+    command: ["--selenoid-uri", "http://selenoid:4444"]
+    depends_on:
+      - selenoid
+
 volumes:
   openmrs-data: ~
   db-data: ~
