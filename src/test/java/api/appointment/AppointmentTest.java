@@ -1,23 +1,23 @@
 package api.appointment;
 
 import base.BaseTest;
-import generators.TestDates;
+import api.generators.TestDates;
 import io.restassured.specification.RequestSpecification;
-import models.AppointmentRequest;
-import models.AppointmentResponse;
-import models.AppointmentStatus;
-import models.TestPatient;
-import models.comparison.ModelAssertions;
+import api.models.AppointmentRequest;
+import api.models.AppointmentResponse;
+import api.models.AppointmentStatus;
+import api.models.TestPatient;
+import api.models.comparison.ModelAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import reporting.StepLogger;
-import requests.skeleton.Endpoint;
-import requests.skeleton.requests.ValidatedActionRequester;
-import requests.steps.AppointmentSteps;
-import requests.steps.PatientSteps;
-import specs.RequestSpecs;
-import specs.ResponseSpecs;
+import common.reporting.StepLogger;
+import api.requests.skeleton.Endpoint;
+import api.requests.skeleton.requests.ValidatedActionRequester;
+import api.requests.steps.AppointmentSteps;
+import api.requests.steps.PatientSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
