@@ -1,18 +1,19 @@
 package api.visit;
 
+import common.annotations.WithAppointment;
+import common.annotations.WithPatient;
 import base.BaseTest;
 import io.restassured.specification.RequestSpecification;
-import models.AppointmentResponse;
-import models.AppointmentStatus;
-import models.TestPatient;
+import api.models.AppointmentResponse;
+import api.models.AppointmentStatus;
+import api.models.TestPatient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import reporting.StepLogger;
-import requests.steps.AppointmentSteps;
-import requests.steps.PatientSteps;
-import requests.steps.VisitSteps;
-import specs.RequestSpecs;
+import common.reporting.StepLogger;
+import api.requests.steps.AppointmentSteps;
+import api.requests.steps.VisitSteps;
+import api.specs.RequestSpecs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,13 +22,11 @@ public class AppointmentCheckInWithoutVisitTest extends BaseTest {
     @Test
     @Tag("P0")
     @DisplayName("VIS-02: запись проходит Scheduled → CheckedIn → Completed, отметка о приходе не открывает визит")
-    public void appointmentCompletesWithoutOpeningVisitOnCheckIn() {
+    @WithPatient // ПУ-4: пациент создан через API
+    @WithAppointment // ПУ-5: для пациента создана встреча в статусе Scheduled
+    public void appointmentCompletesWithoutOpeningVisitOnCheckIn(TestPatient patient, AppointmentResponse appointment) {
         // ПУ-2: запросы от имени admin
         RequestSpecification adminSpec = RequestSpecs.adminSpec();
-        // ПУ-4: пациент создан через API
-        TestPatient patient = PatientSteps.createPatient(adminSpec);
-        // ПУ-5: для пациента создана встреча в статусе Scheduled
-        AppointmentResponse appointment = AppointmentSteps.createAppointment(adminSpec, patient);
 
         // Шаг 1. Сменить статус на CheckedIn: POST /appointments/{uuid}/status-change, ожидаем 200
         AppointmentSteps.changeStatus(adminSpec, appointment.getUuid(), AppointmentStatus.CHECKED_IN);

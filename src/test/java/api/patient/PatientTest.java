@@ -2,14 +2,14 @@ package api.patient;
 
 import base.BaseTest;
 import io.restassured.specification.RequestSpecification;
-import models.*;
-import models.comparison.ModelAssertions;
+import api.models.*;
+import api.models.comparison.ModelAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import reporting.StepLogger;
-import requests.steps.PatientSteps;
-import specs.RequestSpecs;
+import common.reporting.StepLogger;
+import api.requests.steps.PatientSteps;
+import api.specs.RequestSpecs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

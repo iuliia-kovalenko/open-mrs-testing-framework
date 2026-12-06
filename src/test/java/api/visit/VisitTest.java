@@ -1,16 +1,17 @@
 package api.visit;
 
+import common.annotations.WithActiveVisit;
+import common.annotations.WithPatient;
 import base.BaseTest;
 import io.restassured.specification.RequestSpecification;
-import models.TestPatient;
-import models.VisitResponse;
+import api.models.TestPatient;
+import api.models.VisitResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import reporting.StepLogger;
-import requests.steps.PatientSteps;
-import requests.steps.VisitSteps;
-import specs.RequestSpecs;
+import common.reporting.StepLogger;
+import api.requests.steps.VisitSteps;
+import api.specs.RequestSpecs;
 
 import java.util.List;
 
@@ -22,11 +23,10 @@ public class VisitTest extends BaseTest {
     @Test
     @Tag("P0")
     @DisplayName("VIS-03: создание визита — у пациента появляется активный визит")
-    public void startedVisitIsActive() {
+    @WithPatient // ПУ-4. Пациент создан через API
+    public void startedVisitIsActive(TestPatient patient) {
         // ПУ-2. Запросы от имени admin
         RequestSpecification adminSpec = RequestSpecs.adminSpec();
-        // ПУ-4. Пациент создан через API
-        TestPatient patient = PatientSteps.createPatient(adminSpec);
 
         // Шаг 1. POST /visit с пациентом, типом Facility Visit и локацией. Ожидаем 201.
         VisitResponse visit = VisitSteps.startVisit(adminSpec, patient);
@@ -50,13 +50,11 @@ public class VisitTest extends BaseTest {
     @Test
     @Tag("P0")
     @DisplayName("VIS-06: завершение визита — время окончания заполнено, визит неактивен")
-    public void closedVisitIsNotActive() {
+    @WithPatient // ПУ-4. Пациент создан через API
+    @WithActiveVisit // ПУ-6. Для пациента открыт активный визит
+    public void closedVisitIsNotActive(TestPatient patient, VisitResponse visit) {
         // ПУ-2. Запросы от имени admin
         RequestSpecification adminSpec = RequestSpecs.adminSpec();
-        // ПУ-4. Пациент создан через API
-        TestPatient patient = PatientSteps.createPatient(adminSpec);
-        // ПУ-6. Для пациента открыт активный визит
-        VisitResponse visit = VisitSteps.startVisit(adminSpec, patient);
 
         // Проверяем UUID для запроса на закрытие и отсутствие времени окончания до запроса.
         assertThat(visit.getUuid()).isNotBlank();
