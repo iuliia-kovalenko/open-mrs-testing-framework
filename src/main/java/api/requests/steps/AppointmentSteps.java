@@ -67,6 +67,18 @@ public class AppointmentSteps {
                         .post(request));
     }
 
+    // Изменение встречи (перенос на другое время): тот же POST /appointment, но с UUID встречи в запросе
+    public static AppointmentResponse updateAppointment(
+            RequestSpecification spec, AppointmentRequest request) {
+
+        return StepLogger.log("Изменить запись на приём",
+                () -> new ValidatedActionRequester<AppointmentResponse>(
+                        spec,
+                        Endpoint.APPOINTMENT,
+                        ResponseSpecs.requestReturnsOk())
+                        .post(request));
+    }
+
     // Изменение статуса встречи
     public static AppointmentResponse changeStatus(
             RequestSpecification spec,

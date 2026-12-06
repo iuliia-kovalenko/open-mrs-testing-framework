@@ -74,4 +74,30 @@ public class AppointmentTest extends BaseTest {
         softly.check(() -> StepLogger.log("Проверить наличие созданной встречи в результатах поиска", () -> {
             assertThat(found).extracting(AppointmentResponse::getUuid).contains(appointment.getUuid());}));
     }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("APT-05: перенос встречи на другое время")
+    @WithPatient     // ПУ-4: пациент создан через API
+    @WithAppointment // ПУ-5: для пациента создана встреча на завтра в 10:00
+    public void appointmentIsRescheduled(TestPatient patient, AppointmentResponse appointment) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Шаг 1. POST /appointment с UUID встречи и новым временем: на 5 часов позже, ожидаем 200
+        ZonedDateTime newStart = TestDates.fromEpochMillis(appointment.getStartDateTime()).plusHours(5);
+        AppointmentRequest request = AppointmentSteps.createAppointmentRequest(patient, newStart);
+        request.setUuid(appointment.getUuid());
+        AppointmentSteps.updateAppointment(spec, request);
+
+        // Шаг 2. Получить встречу: время новое, статус Scheduled, UUID прежний
+        AppointmentResponse saved = AppointmentSteps.getAppointment(spec, appointment.getUuid());
+        softly.check(() -> StepLogger.log("Проверить новое время, статус и UUID встречи", () -> {
+            assertThat(saved)
+                    .returns(appointment.getUuid(), AppointmentResponse::getUuid)
+                    .returns(TestDates.toEpochMillis(request.getStartDateTime()), AppointmentResponse::getStartDateTime)
+                    .returns(TestDates.toEpochMillis(request.getEndDateTime()), AppointmentResponse::getEndDateTime)
+                    .returns(AppointmentStatus.SCHEDULED.getValue(), AppointmentResponse::getStatus);
+        }));
+    }
 }
