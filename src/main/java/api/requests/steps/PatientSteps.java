@@ -57,10 +57,15 @@ public class PatientSteps {
                 .build();
     }
 
+    // Запрос на регистрацию со случайными данными и новым OpenMRS ID.
+    // Кейсы валидации меняют в нём одно поле и отправляют сами
+    public static CreatePatientRequest createPatientRequest(RequestSpecification spec) {
+        return createPatientRequest(generateOpenMrsId(spec));
+    }
+
     // ПУ-4: создание пациента со случайными данными
     public static TestPatient createPatient(RequestSpecification spec) {
-        return createPatient(spec,
-                createPatientRequest(generateOpenMrsId(spec)));
+        return createPatient(spec, createPatientRequest(spec));
     }
 
     // Создание пациента по готовому запросу
