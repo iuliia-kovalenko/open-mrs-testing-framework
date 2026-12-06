@@ -18,6 +18,7 @@ public enum Endpoint {
     APPOINTMENT_SERVICE("/appointmentService/all/default", BaseModel.class, AppointmentService.class),
     CONCEPT_REFERENCE_RANGE("/conceptreferencerange", BaseModel.class, ReferenceRangeResponse.class),
     PERSON_ATTRIBUTE_TYPE("/personattributetype", BaseModel.class, RefResponse.class),
+    SYSTEM_SETTING("/systemsetting", BaseModel.class, SystemSettingResponse.class),
 
     // Пациент
     PATIENT("/patient", CreatePatientRequest.class, PatientResponse.class),
