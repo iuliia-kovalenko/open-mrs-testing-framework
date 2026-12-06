@@ -33,6 +33,12 @@ public class RandomData {
                 + RandomStringUtils.insecure().nextAlphabetic(length - 1).toLowerCase();
     }
 
+    // Случайное значение в формате JSESSIONID сервера: 32 шестнадцатеричных символа.
+    // Такой сессии на сервере нет
+    public static String getSessionId() {
+        return RandomStringUtils.insecure().next(32, "0123456789ABCDEF");
+    }
+
     // Телефон в международном формате: + и 11 цифр. Сервер формат не проверяет
     public static String getPhoneNumber() {
         return "+" + RandomStringUtils.insecure().nextNumeric(11);

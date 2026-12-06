@@ -1,8 +1,12 @@
 package api.auth;
 
+import api.generators.RandomData;
+import api.models.PatientResponse;
 import api.models.TestPatient;
 import api.requests.skeleton.Endpoint;
 import api.requests.skeleton.requests.SearchRequester;
+import api.requests.steps.PatientSteps;
+import api.requests.steps.SessionSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import base.BaseTest;
@@ -14,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +37,32 @@ public class UnauthorizedAccessTest extends BaseTest {
         String body = searchPatient(RequestSpecs.unauthSpec(), patient,
                 ResponseSpecs.requestReturnsUnauthorizedOrForbidden());
         checkNoPatientData(body, patient);
+    }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("AUTH-06: запрос с недействительной или завершённой сессией отклоняется (401)")
+    @WithPatient // ПУ-4: пациент, данные которого запрашиваем
+    public void requestWithInvalidOrEndedSessionIsRejected(TestPatient patient) {
+        // Шаг 1. GET /patient?q={фамилия} с произвольным JSESSIONID: ответ 401, данных пациента нет
+        String bodyWithUnknownSession = searchPatient(RequestSpecs.sessionSpec(RandomData.getSessionId()), patient,
+                ResponseSpecs.requestReturnsUnauthorized());
+        checkNoPatientData(bodyWithUnknownSession, patient);
+
+        // Шаг 2. ПУ-2: сессия admin. Пока она действует, пациент находится с её cookie —
+        // значит, отказ после выхода вызван именно завершением сессии
+        String sessionId = SessionSteps.loginAsAdmin().getSessionId();
+        List<PatientResponse> found = PatientSteps.searchByName(RequestSpecs.sessionSpec(sessionId),
+                patient.getFamilyName());
+        softly.check(() -> StepLogger.log("Проверить, что до выхода пациент находится с cookie сессии", () -> {
+            assertThat(found).extracting(PatientResponse::getUuid).containsExactly(patient.getUuid());
+        }));
+
+        // Завершить сессию (DELETE /session) и повторить запрос со старым cookie: ответ 401, данных пациента нет
+        SessionSteps.logout(sessionId);
+        String bodyAfterLogout = searchPatient(RequestSpecs.sessionSpec(sessionId), patient,
+                ResponseSpecs.requestReturnsUnauthorized());
+        checkNoPatientData(bodyAfterLogout, patient);
     }
 
     // Тело ответа строкой: при отказе сервер отвечает не JSON-ом пациентов, а ошибкой
