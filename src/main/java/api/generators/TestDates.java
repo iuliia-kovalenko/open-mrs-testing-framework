@@ -29,6 +29,11 @@ public class TestDates {
         return now().toLocalDate().minusYears(age).format(DATE);
     }
 
+    // Дата без времени через days дней от сегодня (0 — сегодня, отрицательное — в прошлом)
+    public static String dateFromToday(int days) {
+        return now().toLocalDate().plusDays(days).format(DATE);
+    }
+
     // Сегодня в указанный час (встреча в прошлом допустима — правило R9)
     public static ZonedDateTime todayAt(int hour) {
         return now().toLocalDate()

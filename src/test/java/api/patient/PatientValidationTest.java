@@ -1,5 +1,6 @@
 package api.patient;
 
+import api.generators.TestDates;
 import api.models.CreatePatientRequest;
 import api.models.PatientResponse;
 import api.models.PersonRequest;
@@ -76,6 +77,24 @@ public class PatientValidationTest extends BaseTest {
         softly.check(() -> StepLogger.log("Проверить, что пациент сохранён без даты рождения", () -> {
             assertThat(saved.getPerson().getBirthdate()).isNull();
         }));
+    }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("PAT-11: дата рождения в будущем отклоняется (400)")
+    public void birthdateInFutureIsRejected() {
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Дата рождения «завтра» (R1: дата рождения не может быть в будущем)
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        request.getPerson().setBirthdate(TestDates.dateFromToday(1));
+
+        // POST /patient: ответ 400 с ошибкой даты рождения
+        new CrudRequester(spec, Endpoint.PATIENT,
+                ResponseSpecs.requestReturnsFieldError("birthdate", ValidationError.DATE_IN_FUTURE.getMessage()))
+                .post(request);
+
+        checkPatientNotCreated(spec, request);
     }
 
     // Пациент не создан: по OpenMRS ID из запроса никто не находится.
