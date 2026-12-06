@@ -13,6 +13,7 @@ import api.requests.steps.PatientSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import base.BaseTest;
+import common.annotations.WithPatient;
 import common.reporting.StepLogger;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.DisplayName;
@@ -181,6 +182,28 @@ public class PatientValidationTest extends BaseTest {
                 .post(request);
 
         checkPatientNotCreated(spec, request);
+    }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("PAT-14: повторное использование занятого OpenMRS ID отклоняется (400)")
+    @WithPatient // ПУ-4: пациент создан через API, его OpenMRS ID занят
+    public void usedOpenMrsIdIsRejected(TestPatient patient) {
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Новый пациент со случайными данными, но с OpenMRS ID уже созданного пациента
+        CreatePatientRequest request = PatientSteps.createPatientRequest(patient.getOpenMrsId());
+
+        // POST /patient: ответ 400, идентификатор занят
+        new CrudRequester(spec, Endpoint.PATIENT,
+                ResponseSpecs.requestReturnsGlobalError(ValidationError.IDENTIFIER_IN_USE.format(patient.getOpenMrsId())))
+                .post(request);
+
+        // Новый пациент не создан: по OpenMRS ID находится только прежний пациент
+        List<PatientResponse> found = PatientSteps.searchByIdentifier(spec, patient.getOpenMrsId());
+        softly.check(() -> StepLogger.log("Проверить, что по OpenMRS ID находится только прежний пациент", () -> {
+            assertThat(found).extracting(PatientResponse::getUuid).containsExactly(patient.getUuid());
+        }));
     }
 
     // Пациент не создан: по OpenMRS ID из запроса никто не находится.

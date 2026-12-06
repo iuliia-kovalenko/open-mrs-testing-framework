@@ -12,7 +12,13 @@ public enum ValidationError {
     GENDER_REQUIRED("Please select a gender"),
     DATE_IN_FUTURE("Cannot be a date in the future"),
     DATE_NONSENSICAL("Nonsensical date, please check."),
-    NAME_TOO_LONG("This value exceeds the maximum length of 50 permitted for this field.");
+    NAME_TOO_LONG("This value exceeds the maximum length of 50 permitted for this field."),
+    IDENTIFIER_IN_USE("Identifier %s already in use by another patient");
 
     private final String message;
+
+    // Текст с подставленными значениями: IDENTIFIER_IN_USE.format("10009JG")
+    public String format(Object... args) {
+        return String.format(message, args);
+    }
 }
