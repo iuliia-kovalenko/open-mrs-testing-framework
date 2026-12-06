@@ -101,16 +101,43 @@ public class AppointmentSteps {
             String patientUuid,
             ZonedDateTime day) {
 
-        ZonedDateTime start = day.toLocalDate()
-                .atStartOfDay(day.getZone());
+        return search(spec, searchRequestForDays(patientUuid, day, 1).build());
+    }
 
-        AppointmentSearchRequest request =
-                AppointmentSearchRequest.builder()
-                        .patientUuid(patientUuid)
-                        .startDate(TestDates.format(start))
-                        .endDate(TestDates.format(
-                                start.plusDays(1).minusSeconds(1)))
-                        .build();
+    // Поиск встреч пациента на указанную дату в одном статусе
+    public static List<AppointmentResponse> searchByDate(
+            RequestSpecification spec,
+            String patientUuid,
+            ZonedDateTime day,
+            AppointmentStatus status) {
+
+        return search(spec, searchRequestForDays(patientUuid, day, 1)
+                .status(status.getValue())
+                .build());
+    }
+
+    // Поиск встреч пациента за days дней, начиная с даты day
+    public static List<AppointmentResponse> searchByDays(
+            RequestSpecification spec,
+            String patientUuid,
+            ZonedDateTime day,
+            int days) {
+
+        return search(spec, searchRequestForDays(patientUuid, day, days).build());
+    }
+
+    // Поиск встреч всех пациентов на указанную дату
+    public static List<AppointmentResponse> searchAllByDate(
+            RequestSpecification spec,
+            ZonedDateTime day) {
+
+        return search(spec, searchRequestForDays(null, day, 1).build());
+    }
+
+    // Сервер возвращает встречи по возрастанию времени начала (проверяет APT-04)
+    private static List<AppointmentResponse> search(
+            RequestSpecification spec,
+            AppointmentSearchRequest request) {
 
         AppointmentResponse[] responses =
                 new ActionRequester(
@@ -122,6 +149,21 @@ public class AppointmentSteps {
                         .as(AppointmentResponse[].class);
 
         return Arrays.asList(responses);
+    }
+
+    // Период поиска: с начала дня day на days дней. Без пациента (null) поле не отправляется —
+    // сервер ищет встречи всех пациентов
+    private static AppointmentSearchRequest.AppointmentSearchRequestBuilder searchRequestForDays(
+            String patientUuid, ZonedDateTime day, int days) {
+
+        ZonedDateTime start = day.toLocalDate()
+                .atStartOfDay(day.getZone());
+
+        return AppointmentSearchRequest.builder()
+                .patientUuid(patientUuid)
+                .startDate(TestDates.format(start))
+                .endDate(TestDates.format(
+                        start.plusDays(days).minusSeconds(1)));
     }
 
     // Если конфликтов нет, сервер отвечает 204 без тела — это и проверяет спецификация

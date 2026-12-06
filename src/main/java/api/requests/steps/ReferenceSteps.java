@@ -8,6 +8,7 @@ import api.requests.skeleton.requests.ValidatedSearchRequester;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,7 +21,11 @@ public class ReferenceSteps {
     private static String idgenSourceUuid;
     private static String visitTypeUuid;
     private static String vitalsEncounterTypeUuid;
-    private static String appointmentServiceUuid;
+    // Сервисы встреч: название → UUID
+    private static final Map<String, String> appointmentServiceUuids = new HashMap<>();
+
+    public static final String OUTPATIENT_SERVICE = "Outpatient Department";
+    public static final String GENERAL_MEDICINE_SERVICE = "General Medicine service";
 
     // Понятия показателей — UUID словаря CIEL. Они одинаковы во всех установках OpenMRS,
     // поэтому на этапе P0 решили держать их константами.
@@ -81,20 +86,28 @@ public class ReferenceSteps {
         return idgenSourceUuid;
     }
 
-    // Сервисы встреч приходят обычным массивом (без "results") — читаем как AppointmentService[]
+    // Сервис встреч по умолчанию — Outpatient Department
     public static String getAppointmentServiceUuid() {
-        if (appointmentServiceUuid == null) {
+        return getAppointmentServiceUuid(OUTPATIENT_SERVICE);
+    }
+
+    // Сервисы встреч приходят обычным массивом (без "results") — читаем как AppointmentService[].
+    // При первом вызове запоминаем все сервисы сразу
+    public static String getAppointmentServiceUuid(String name) {
+        if (appointmentServiceUuids.isEmpty()) {
             AppointmentService[] services = new SearchRequester(RequestSpecs.adminSpec(),
                     Endpoint.APPOINTMENT_SERVICE, ResponseSpecs.requestReturnsOk())
                     .search(Map.of())
                     .extract().as(AppointmentService[].class);
             for (AppointmentService service : services) {
-                if (service.getName().equals("Outpatient Department")) {
-                    appointmentServiceUuid = service.getUuid();
-                }
+                appointmentServiceUuids.put(service.getName(), service.getUuid());
             }
         }
-        return appointmentServiceUuid;
+        String uuid = appointmentServiceUuids.get(name);
+        if (uuid == null) {
+            throw new IllegalStateException("На стенде нет сервиса встреч " + name);
+        }
+        return uuid;
     }
 
     // Поиск справочника по названию: GET /ресурс?q=название, берём первый результат
