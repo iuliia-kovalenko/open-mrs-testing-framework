@@ -16,8 +16,10 @@ public class DbCleanupQueries {
             // показатели: сначала референсные диапазоны, которые OpenMRS сам создаёт для числовых obs
             "DELETE FROM obs_reference_range WHERE obs_id IN (SELECT obs_id FROM obs WHERE person_id = " + PATIENT_ID + ")",
             "DELETE FROM obs WHERE person_id = " + PATIENT_ID,
-            // встречи: сначала история смены статусов, потом сами встречи
+            // встречи: сначала история смены статусов и связь повторяющихся встреч с шаблоном, потом сами встречи
             "DELETE FROM patient_appointment_audit WHERE appointment_id IN "
+                    + "(SELECT patient_appointment_id FROM patient_appointment WHERE patient_id = " + PATIENT_ID + ")",
+            "DELETE FROM patient_appointment_occurrence WHERE patient_appointment_id IN "
                     + "(SELECT patient_appointment_id FROM patient_appointment WHERE patient_id = " + PATIENT_ID + ")",
             "DELETE FROM patient_appointment WHERE patient_id = " + PATIENT_ID,
             // диагнозы и врачи приёма (их создаёт заметка к визиту в UI) ссылаются на приём
@@ -27,6 +29,14 @@ public class DbCleanupQueries {
             // приёмы ссылаются на визит, поэтому удаляются раньше визитов
             "DELETE FROM encounter WHERE patient_id = " + PATIENT_ID,
             "DELETE FROM visit WHERE patient_id = " + PATIENT_ID);
+
+    // Шаблон повторения встреч не ссылается ни на пациента, ни на встречу: связь с ними хранит
+    // patient_appointment_occurrence. После очистки пациентов шаблон остаётся без связей — удаляем такие шаблоны.
+    // Запрос выполняется один раз после очистки всех пациентов теста, без параметров
+    public static final String DELETE_UNUSED_RECURRING_PATTERNS =
+            "DELETE FROM patient_appointment_recurring_time WHERE patient_appointment_timings_id NOT IN "
+                    + "(SELECT patient_appointment_timings_id FROM patient_appointment_occurrence "
+                    + "WHERE patient_appointment_timings_id IS NOT NULL)";
 
     private DbCleanupQueries() {
     }

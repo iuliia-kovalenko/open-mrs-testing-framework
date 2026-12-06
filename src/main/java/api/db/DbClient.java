@@ -33,6 +33,16 @@ public class DbClient {
         }
     }
 
+    // DELETE, UPDATE или INSERT без параметров; возвращает количество затронутых строк
+    public static int update(String sql) {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            return statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("SQL failed: " + sql, e);
+        }
+    }
+
     // DELETE, UPDATE или INSERT; возвращает количество затронутых строк
     public static int update(String sql, String uuid) {
         try (Connection connection = connect();
