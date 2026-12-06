@@ -1,5 +1,6 @@
 package api.patient;
 
+import api.generators.RandomData;
 import api.generators.TestDates;
 import api.models.CreatePatientRequest;
 import api.models.PatientResponse;
@@ -138,6 +139,45 @@ public class PatientValidationTest extends BaseTest {
         // Шаг 3. POST /patient с возрастом ровно 140 лет: ответ 400 с ошибкой даты рождения
         new CrudRequester(spec, Endpoint.PATIENT,
                 ResponseSpecs.requestReturnsFieldError("birthdate", ValidationError.DATE_NONSENSICAL.getMessage()))
+                .post(request);
+
+        checkPatientNotCreated(spec, request);
+    }
+
+    // Наибольшая длина имени по правилу R3 (ограничение столбца в базе)
+    private static final int MAX_NAME_LENGTH = 50;
+
+    @Test
+    @Tag("P2")
+    @DisplayName("PAT-13: имя длиной 50 символов сохраняется полностью")
+    public void nameOfMaxLengthIsSaved() {
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        String givenName = RandomData.getName(MAX_NAME_LENGTH);
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        request.getPerson().getNames().get(0).setGivenName(givenName);
+
+        // Шаг 1. POST /patient с именем из 50 символов: ответ 201
+        TestPatient patient = PatientSteps.createPatient(spec, request);
+
+        PatientResponse saved = PatientSteps.getPatient(spec, patient.getUuid());
+        softly.check(() -> StepLogger.log("Проверить, что имя сохранено полностью", () -> {
+            assertThat(saved.getPerson().getPreferredName().getGivenName()).isEqualTo(givenName);
+        }));
+    }
+
+    @Test
+    @Tag("P2")
+    @DisplayName("PAT-13: имя длиной 51 символ отклоняется (400)")
+    public void nameOverMaxLengthIsRejected() {
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        request.getPerson().getNames().get(0).setGivenName(RandomData.getName(MAX_NAME_LENGTH + 1));
+
+        // Шаг 2. POST /patient с именем из 51 символа: ответ 400, ошибка в поле первого имени
+        new CrudRequester(spec, Endpoint.PATIENT,
+                ResponseSpecs.requestReturnsFieldError("names[0].givenName", ValidationError.NAME_TOO_LONG.getMessage()))
                 .post(request);
 
         checkPatientNotCreated(spec, request);

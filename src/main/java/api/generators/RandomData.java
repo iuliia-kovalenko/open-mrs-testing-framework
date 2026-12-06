@@ -26,4 +26,10 @@ public class RandomData {
     public static int getAge() {
         return 18 + random.nextInt(60);
     }
+
+    // Имя заданной длины из латинских букв: первая заглавная, остальные строчные (граничные длины имени)
+    public static String getName(int length) {
+        return RandomStringUtils.insecure().nextAlphabetic(1).toUpperCase()
+                + RandomStringUtils.insecure().nextAlphabetic(length - 1).toLowerCase();
+    }
 }
