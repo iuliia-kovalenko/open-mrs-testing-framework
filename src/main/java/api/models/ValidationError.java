@@ -13,7 +13,8 @@ public enum ValidationError {
     DATE_IN_FUTURE("Cannot be a date in the future"),
     DATE_NONSENSICAL("Nonsensical date, please check."),
     NAME_TOO_LONG("This value exceeds the maximum length of 50 permitted for this field."),
-    IDENTIFIER_IN_USE("Identifier %s already in use by another patient");
+    IDENTIFIER_IN_USE("Identifier %s already in use by another patient"),
+    VISIT_OVERLAPS("This visit overlaps with another visit of the same patient.");
 
     private final String message;
 
