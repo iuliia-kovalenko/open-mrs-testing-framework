@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import common.annotations.WithPatient;
 import common.reporting.StepLogger;
 import api.requests.steps.PatientSteps;
 import api.specs.RequestSpecs;
@@ -155,6 +156,39 @@ public class PatientTest extends BaseTest {
                     .extracting(PersonNameResponse::getGivenName, PersonNameResponse::getMiddleName,
                             PersonNameResponse::getFamilyName)
                     .containsExactly(name.getGivenName(), middleName, name.getFamilyName());
+        }));
+    }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("PAT-15: полный тёзка регистрируется как другой пациент")
+    @WithPatient // ПУ-4: существующий пациент
+    public void namesakeIsRegisteredAsAnotherPatient(TestPatient existing) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Шаг 1. POST /patient с теми же именем, фамилией, полом и датой рождения и новым OpenMRS ID: ответ 201.
+        // По правилу R14 пациента отличает идентификатор, а не персональные данные
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        PersonRequest person = request.getPerson();
+        person.getNames().get(0).setGivenName(existing.getGivenName());
+        person.getNames().get(0).setFamilyName(existing.getFamilyName());
+        person.setGender(existing.getGender());
+        person.setBirthdate(existing.getBirthdate());
+        TestPatient namesake = PatientSteps.createPatient(spec, request);
+
+        softly.check(() -> StepLogger.log("Проверить, что UUID тёзки отличается от UUID существующего пациента", () -> {
+            assertThat(namesake.getUuid()).isNotEqualTo(existing.getUuid());
+        }));
+        softly.check(() -> StepLogger.log("Проверить, что OpenMRS ID тёзки отличается от OpenMRS ID существующего пациента", () -> {
+            assertThat(namesake.getOpenMrsId()).isNotEqualTo(existing.getOpenMrsId());
+        }));
+
+        // Шаг 2. GET /patient?q={фамилия}: найдены оба пациента
+        List<PatientResponse> found = PatientSteps.searchByName(spec, existing.getFamilyName());
+        softly.check(() -> StepLogger.log("Проверить, что поиск по фамилии находит обоих пациентов", () -> {
+            assertThat(found).extracting(PatientResponse::getUuid)
+                    .containsExactlyInAnyOrder(existing.getUuid(), namesake.getUuid());
         }));
     }
 }
