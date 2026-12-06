@@ -9,6 +9,7 @@ import api.requests.skeleton.Endpoint;
 import api.requests.skeleton.HttpRequest;
 import api.requests.skeleton.interfaces.CrudEndpointInterface;
 import common.storage.CreatedPatientStorage;
+import common.storage.CreatedUserStorage;
 
 import static io.restassured.RestAssured.given;
 
@@ -25,10 +26,13 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
                 .body(model)
                 .post(endpoint.getUrl());
 
-        // Запоминаем созданного пациента для очистки до проверки статуса: так он не потеряется,
+        // Запоминаем созданного пациента или пользователя для очистки до проверки статуса: так он не потеряется,
         // даже если негативный кейс ждал ошибку, а сервер его создал и ответил 201
         if (endpoint == Endpoint.PATIENT && response.statusCode() == 201) {
             CreatedPatientStorage.add(response.path("uuid"));
+        }
+        if (endpoint == Endpoint.USER && response.statusCode() == 201) {
+            CreatedUserStorage.add(response.path("uuid"), response.path("person.uuid"));
         }
 
         return response

@@ -24,6 +24,10 @@ public enum Endpoint {
     IDGEN_IDENTIFIER("/idgen/identifiersource/{sourceUuid}/identifier", BaseModel.class, GeneratedIdentifierResponse.class),
     PERSON_NAME("/person/{personUuid}/name/{nameUuid}", PersonNameRequest.class, PersonNameResponse.class),
 
+    // Пользователи. PERSON нужен для удаления персоны, созданной вместе с пользователем
+    USER("/user", CreateUserRequest.class, UserResponse.class),
+    PERSON("/person", BaseModel.class, PersonResponse.class),
+
     // Встречи
     APPOINTMENT("/appointment", AppointmentRequest.class, AppointmentResponse.class),
     APPOINTMENT_STATUS_CHANGE("/appointments/{appointmentUuid}/status-change", StatusChangeRequest.class, AppointmentResponse.class),
