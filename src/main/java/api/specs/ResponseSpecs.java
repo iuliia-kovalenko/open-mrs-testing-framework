@@ -77,15 +77,6 @@ public class ResponseSpecs {
                 .build();
     }
 
-    // 401 или 403 — запрос без входа отклонён. Тест-план допускает оба кода:
-    // 401 — пользователь не вошёл, 403 — вошёл, но не имеет права
-    public static ResponseSpecification requestReturnsUnauthorizedOrForbidden() {
-        return defaultResponseBuilder()
-                .expectStatusCode(Matchers.anyOf(
-                        Matchers.is(HttpStatus.SC_UNAUTHORIZED), Matchers.is(HttpStatus.SC_FORBIDDEN)))
-                .build();
-    }
-
     // 404 — объекта с таким UUID нет
     public static ResponseSpecification requestReturnsNotFound() {
         return defaultResponseBuilder()

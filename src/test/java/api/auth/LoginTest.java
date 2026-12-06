@@ -37,9 +37,10 @@ public class LoginTest extends BaseTest {
             assertThat(session.getAuthenticated()).isFalse();
         }));
 
-        // Шаг 2. GET /patient?q=test с полученным cookie: запрос отклонён (401 или 403)
+        // Шаг 2. GET /patient?q=test с полученным cookie: запрос отклонён (401).
+        // Тест-план допускает 401 или 403; пользователь не вошёл, поэтому проверяем именно 401
         new SearchRequester(RequestSpecs.sessionSpec(session.getSessionId()), Endpoint.PATIENT,
-                ResponseSpecs.requestReturnsUnauthorizedOrForbidden())
+                ResponseSpecs.requestReturnsUnauthorized())
                 .search(Map.of("q", "test"));
     }
 

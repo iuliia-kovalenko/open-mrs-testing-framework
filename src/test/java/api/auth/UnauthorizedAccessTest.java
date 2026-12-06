@@ -30,12 +30,13 @@ public class UnauthorizedAccessTest extends BaseTest {
 
     @Test
     @Tag("P1")
-    @DisplayName("AUTH-05: поиск пациента без аутентификации отклоняется (401/403)")
+    @DisplayName("AUTH-05: поиск пациента без аутентификации отклоняется (401)")
     @WithPatient // ПУ-4: пациент, данные которого запрашиваем
     public void patientSearchWithoutAuthenticationIsRejected(TestPatient patient) {
-        // GET /patient?q={фамилия} без аутентификации: ответ 401 или 403, данных пациента в ответе нет
+        // GET /patient?q={фамилия} без аутентификации: ответ 401, данных пациента в ответе нет.
+        // Тест-план допускает 401 или 403; пользователь не вошёл, поэтому проверяем именно 401
         String body = searchPatient(RequestSpecs.unauthSpec(), patient,
-                ResponseSpecs.requestReturnsUnauthorizedOrForbidden());
+                ResponseSpecs.requestReturnsUnauthorized());
         checkNoPatientData(body, patient);
     }
 
