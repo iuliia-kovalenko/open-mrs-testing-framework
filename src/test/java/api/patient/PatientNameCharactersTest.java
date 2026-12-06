@@ -100,4 +100,31 @@ public class PatientNameCharactersTest extends BaseTest {
             assertThat(found).extracting(PatientResponse::getUuid).containsExactly(otherPatient.getUuid());
         }));
     }
+
+    // Имена для PAT-09: подпись для отчёта и имя. Эмодзи занимает 4 байта в UTF-8,
+    // поэтому сохраняется без искажений, только если база хранит текст в utf8mb4 (правило R6)
+    static Stream<Arguments> unicodeNames() {
+        return Stream.of(
+                Arguments.of("иероглифы", "王小明"),
+                Arguments.of("эмодзи", "Anna😀"));
+    }
+
+    @ParameterizedTest(name = "PAT-09: имя {1} ({0}) сохраняется без искажений")
+    @MethodSource("unicodeNames")
+    @Tag("P2")
+    public void unicodeNameIsSaved(String label, String givenName) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Шаги 1–2. POST /patient с этим именем: ответ 201
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        request.getPerson().getNames().get(0).setGivenName(givenName);
+        TestPatient patient = PatientSteps.createPatient(spec, request);
+
+        // Шаг 3. Получить пациента: имя совпадает с отправленным
+        PatientResponse saved = PatientSteps.getPatient(spec, patient.getUuid());
+        softly.check(() -> StepLogger.log("Проверить, что имя сохранено без искажений", () -> {
+            assertThat(saved.getPerson().getPreferredName().getGivenName()).isEqualTo(givenName);
+        }));
+    }
 }
