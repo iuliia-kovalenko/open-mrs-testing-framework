@@ -21,6 +21,7 @@ public class ReferenceSteps {
     private static String idgenSourceUuid;
     private static String visitTypeUuid;
     private static String vitalsEncounterTypeUuid;
+    private static String telephoneAttributeTypeUuid;
     // Сервисы встреч: название → UUID
     private static final Map<String, String> appointmentServiceUuids = new HashMap<>();
 
@@ -59,19 +60,19 @@ public class ReferenceSteps {
         return vitalsEncounterTypeUuid;
     }
 
-    // Поиск по q у типов идентификаторов не работает — берём весь список и ищем по названию
     public static String getIdentifierTypeUuid() {
         if (identifierTypeUuid == null) {
-            List<RefResponse> types = new ValidatedSearchRequester<RefResponse>(RequestSpecs.adminSpec(),
-                    Endpoint.PATIENT_IDENTIFIER_TYPE, ResponseSpecs.requestReturnsOk())
-                    .search(Map.of());
-            for (RefResponse type : types) {
-                if (type.getDisplay().equals("OpenMRS ID")) {
-                    identifierTypeUuid = type.getUuid();
-                }
-            }
+            identifierTypeUuid = findInFullList(Endpoint.PATIENT_IDENTIFIER_TYPE, "OpenMRS ID");
         }
         return identifierTypeUuid;
+    }
+
+    // Телефон пациента хранится атрибутом этого типа
+    public static String getTelephoneAttributeTypeUuid() {
+        if (telephoneAttributeTypeUuid == null) {
+            telephoneAttributeTypeUuid = findInFullList(Endpoint.PERSON_ATTRIBUTE_TYPE, "Telephone Number");
+        }
+        return telephoneAttributeTypeUuid;
     }
 
     // Генератор OpenMRS ID на стенде один — берём первый
@@ -116,5 +117,18 @@ public class ReferenceSteps {
                 endpoint, ResponseSpecs.requestReturnsOk())
                 .search(Map.of("q", name));
         return found.get(0).getUuid();
+    }
+
+    // Поиск справочника по точному названию во всём списке. Нужен там, где поиск по q
+    // ничего не находит: у типов идентификаторов и типов атрибутов пациента
+    private static String findInFullList(Endpoint endpoint, String name) {
+        return new ValidatedSearchRequester<RefResponse>(RequestSpecs.adminSpec(), endpoint,
+                ResponseSpecs.requestReturnsOk())
+                .search(Map.of())
+                .stream()
+                .filter(item -> item.getDisplay().equals(name))
+                .map(RefResponse::getUuid)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("На стенде нет " + name + " в " + endpoint.getUrl()));
     }
 }
