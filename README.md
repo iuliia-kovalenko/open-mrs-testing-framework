@@ -10,6 +10,7 @@ Java 21, Maven, JUnit 5, RestAssured, Selenide, Selenoid, Lombok, AssertJ, Allur
 
 Готово: каркас фреймворка и все 11 API-кейсов приоритета P0 — AUTH-02, PAT-02, PAT-03, SRCH-02, APT-02, APT-03, VIS-02, VIS-03, VIS-05, VIS-06, E2E-02.
 UI-кейсы P0: VIS-01, VIS-04.
+API-кейсы P1/P2: PAT-10, PAT-11, PAT-12, PAT-13, PAT-14 (проверки данных при регистрации пациента).
 
 ## Устройство фреймворка
 
