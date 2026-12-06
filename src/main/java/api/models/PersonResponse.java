@@ -17,5 +17,6 @@ public class PersonResponse extends BaseModel {
     private String gender;
     private Integer age;
     private String birthdate;   // 1990-05-10T00:00:00.000+0000 — формат отличается от запроса
+    private Boolean birthdateEstimated;
     private PersonNameResponse preferredName;
 }

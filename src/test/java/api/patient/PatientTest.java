@@ -1,5 +1,6 @@
 package api.patient;
 
+import api.generators.TestDates;
 import base.BaseTest;
 import io.restassured.specification.RequestSpecification;
 import api.models.*;
@@ -60,5 +61,34 @@ public class PatientTest extends BaseTest {
             assertThat(first.getUuid()).isNotEqualTo(second.getUuid());}));
         softly.check(() -> StepLogger.log("Проверить, что OpenMRS ID пациентов различаются", () -> {
             assertThat(first.getOpenMrsId()).isNotEqualTo(second.getOpenMrsId());}));
+    }
+
+    // Примерный возраст для PAT-05
+    private static final int ESTIMATED_YEARS = 30;
+    private static final int ESTIMATED_MONTHS = 6;
+
+    @Test
+    @Tag("P1")
+    @DisplayName("PAT-05: регистрация по примерному возрасту: дата рождения примерная, возраст 30 лет")
+    public void patientWithEstimatedAgeIsCreated() {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Шаг 1. Дата рождения по возрасту 30 лет 6 месяцев. Её рассчитывает клиент, как интерфейс регистрации
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        request.getPerson().setBirthdate(TestDates.birthdateForAge(ESTIMATED_YEARS, ESTIMATED_MONTHS));
+        request.getPerson().setBirthdateEstimated(true);
+
+        // Шаг 2. POST /patient с этой датой и birthdateEstimated = true: ответ 201
+        TestPatient patient = PatientSteps.createPatient(spec, request);
+
+        // Шаг 3. Получить пациента: возраст рассчитывает сервер
+        PersonResponse saved = PatientSteps.getPatient(spec, patient.getUuid()).getPerson();
+        softly.check(() -> StepLogger.log("Проверить, что дата рождения помечена как примерная", () -> {
+            assertThat(saved.getBirthdateEstimated()).isTrue();
+        }));
+        softly.check(() -> StepLogger.log("Проверить, что возраст пациента " + ESTIMATED_YEARS + " лет", () -> {
+            assertThat(saved.getAge()).isEqualTo(ESTIMATED_YEARS);
+        }));
     }
 }

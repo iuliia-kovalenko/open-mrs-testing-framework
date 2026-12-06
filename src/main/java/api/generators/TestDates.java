@@ -27,7 +27,13 @@ public class TestDates {
 
     // Дата рождения человека, которому сейчас age лет
     public static String birthdateForAge(int age) {
-        return now().toLocalDate().minusYears(age).format(DATE);
+        return birthdateForAge(age, 0);
+    }
+
+    // Дата рождения человека, которому сейчас years лет и months месяцев.
+    // Так интерфейс регистрации рассчитывает дату рождения по примерному возрасту
+    public static String birthdateForAge(int years, int months) {
+        return now().toLocalDate().minusYears(years).minusMonths(months).format(DATE);
     }
 
     // Дата рождения человека, которому завтра исполнится age лет: сегодня ему age лет без одного дня
