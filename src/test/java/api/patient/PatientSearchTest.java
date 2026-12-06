@@ -2,6 +2,8 @@ package api.patient;
 
 import base.BaseTest;
 import io.restassured.specification.RequestSpecification;
+import api.generators.RandomData;
+import api.models.CreatePatientRequest;
 import api.models.PatientResponse;
 import api.models.TestPatient;
 import org.junit.jupiter.api.DisplayName;
@@ -59,5 +61,31 @@ public class PatientSearchTest extends BaseTest {
                 assertThat(found).extracting(PatientResponse::getUuid).contains(patient.getUuid());
             }));
         });
+    }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("SRCH-04: имя с диакритикой находится как с ней, так и без неё")
+    public void nameWithDiacriticsFoundWithAndWithoutThem() {
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Предусловие: пациент с фамилией François + уникальный суффикс,
+        // чтобы поиск не находил пациентов других тестов
+        String suffix = RandomData.getUniqueSuffix();
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        request.getPerson().getNames().get(0).setFamilyName("François" + suffix);
+        TestPatient patient = PatientSteps.createPatient(spec, request);
+
+        // Шаг 1. Поиск с диакритикой: François
+        List<PatientResponse> foundWithDiacritics = PatientSteps.searchByName(spec, "François" + suffix);
+        softly.check(() -> StepLogger.log("Проверить, что пациент находится по запросу с диакритикой", () -> {
+            assertThat(foundWithDiacritics).extracting(PatientResponse::getUuid).contains(patient.getUuid());
+        }));
+
+        // Шаг 2. Поиск без диакритики: Francois
+        List<PatientResponse> foundWithoutDiacritics = PatientSteps.searchByName(spec, "Francois" + suffix);
+        softly.check(() -> StepLogger.log("Проверить, что пациент находится по запросу без диакритики", () -> {
+            assertThat(foundWithoutDiacritics).extracting(PatientResponse::getUuid).contains(patient.getUuid());
+        }));
     }
 }
