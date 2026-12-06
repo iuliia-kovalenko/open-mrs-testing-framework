@@ -17,6 +17,9 @@ public class RandomModelGenerator {
         try {
             T instance = clazz.getDeclaredConstructor().newInstance();
             for (Field field : getAllFields(clazz)) {
+                if (field.isAnnotationPresent(NotGenerated.class)) {
+                    continue;
+                }
                 field.setAccessible(true);
 
                 Object value;
