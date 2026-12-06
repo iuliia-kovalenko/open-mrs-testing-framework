@@ -22,6 +22,7 @@ public enum Endpoint {
     // Пациент
     PATIENT("/patient", CreatePatientRequest.class, PatientResponse.class),
     IDGEN_IDENTIFIER("/idgen/identifiersource/{sourceUuid}/identifier", BaseModel.class, GeneratedIdentifierResponse.class),
+    PERSON_NAME("/person/{personUuid}/name/{nameUuid}", PersonNameRequest.class, PersonNameResponse.class),
 
     // Встречи
     APPOINTMENT("/appointment", AppointmentRequest.class, AppointmentResponse.class),

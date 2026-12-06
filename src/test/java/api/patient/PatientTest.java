@@ -191,4 +191,33 @@ public class PatientTest extends BaseTest {
                     .containsExactlyInAnyOrder(existing.getUuid(), namesake.getUuid());
         }));
     }
+
+    @Test
+    @Tag("P2")
+    @DisplayName("PAT-16: изменённая фамилия сохраняется и находится поиском")
+    @WithPatient // ПУ-4: пациент создан через API
+    public void changedFamilyNameIsSaved(TestPatient patient) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+        String nameUuid = PatientSteps.getPatient(spec, patient.getUuid()).getPerson().getPreferredName().getUuid();
+        // Уникальный суффикс: поиск по новой фамилии не должен находить пациентов других тестов
+        String newFamilyName = "Renamed" + RandomData.getUniqueSuffix();
+
+        // Шаг 1. POST /person/{uuid}/name/{uuid} только с новой фамилией: ответ 200
+        PatientSteps.updateName(spec, patient.getUuid(), nameUuid,
+                PersonNameRequest.builder().familyName(newFamilyName).build());
+
+        // Шаг 2. Получить пациента: фамилия новая, имя прежнее
+        PersonNameResponse savedName = PatientSteps.getPatient(spec, patient.getUuid()).getPerson().getPreferredName();
+        softly.check(() -> StepLogger.log("Проверить, что у пациента новая фамилия, а имя прежнее", () -> {
+            assertThat(savedName)
+                    .extracting(PersonNameResponse::getGivenName, PersonNameResponse::getFamilyName)
+                    .containsExactly(patient.getGivenName(), newFamilyName);
+        }));
+        // Найти пациента по новой фамилии
+        List<PatientResponse> found = PatientSteps.searchByName(spec, newFamilyName);
+        softly.check(() -> StepLogger.log("Проверить, что пациент находится поиском по новой фамилии", () -> {
+            assertThat(found).extracting(PatientResponse::getUuid).containsExactly(patient.getUuid());
+        }));
+    }
 }

@@ -116,6 +116,16 @@ public class PatientSteps {
                         .delete(uuid));
     }
 
+    // Изменение имени пациента: POST /person/{uuid}/name/{uuid}. UUID персоны совпадает с UUID пациента.
+    // Сервер меняет только поля, переданные в запросе
+    public static PersonNameResponse updateName(RequestSpecification spec, String patientUuid, String nameUuid,
+                                                PersonNameRequest request) {
+        return StepLogger.log("Изменить имя пациента",
+                () -> new ValidatedActionRequester<PersonNameResponse>(spec, Endpoint.PERSON_NAME,
+                        ResponseSpecs.requestReturnsOk())
+                        .post(request, patientUuid, nameUuid));
+    }
+
     // Получение пациента по UUID
     public static PatientResponse getPatient(
             RequestSpecification spec, String uuid) {
