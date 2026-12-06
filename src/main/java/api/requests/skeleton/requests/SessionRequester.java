@@ -9,7 +9,7 @@ import api.requests.skeleton.interfaces.SessionEndpointInterface;
 
 import static io.restassured.RestAssured.given;
 
-// GET /session. Возвращает ответ целиком: тесту нужны и тело, и cookie JSESSIONID.
+// GET /session — вход, DELETE /session — выход. Возвращает ответ целиком: тесту нужны и тело, и cookie JSESSIONID.
 public class SessionRequester extends HttpRequest implements SessionEndpointInterface {
 
     public SessionRequester(RequestSpecification requestSpecification, Endpoint endpoint, ResponseSpecification responseSpecification) {
@@ -21,6 +21,17 @@ public class SessionRequester extends HttpRequest implements SessionEndpointInte
         return given()
                 .spec(requestSpecification)
                 .get(endpoint.getUrl())
+                .then()
+                .assertThat()
+                .spec(responseSpecification);
+    }
+
+    // Завершает сессию, cookie которой передан в спецификации запроса
+    @Override
+    public ValidatableResponse delete() {
+        return given()
+                .spec(requestSpecification)
+                .delete(endpoint.getUrl())
                 .then()
                 .assertThat()
                 .spec(responseSpecification);
