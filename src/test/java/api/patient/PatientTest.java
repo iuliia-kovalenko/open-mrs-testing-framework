@@ -220,4 +220,29 @@ public class PatientTest extends BaseTest {
             assertThat(found).extracting(PatientResponse::getUuid).containsExactly(patient.getUuid());
         }));
     }
+
+    // Проверка удаления без права удаления — после согласования матрицы ролей (AUTH-08)
+    @Test
+    @Tag("P1")
+    @DisplayName("PAT-17: удалённый пациент исключается из поиска, запись о нём сохраняется")
+    @WithPatient // ПУ-4: пациент создан через API
+    public void deletedPatientIsExcludedFromSearch(TestPatient patient) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Шаг 1. DELETE /patient/{uuid}: ответ 204
+        PatientSteps.deletePatient(spec, patient.getUuid());
+
+        // Шаг 2. GET /patient?q={фамилия}: пациент не найден. Фамилия уникальна, поэтому список пуст
+        List<PatientResponse> found = PatientSteps.searchByName(spec, patient.getFamilyName());
+        softly.check(() -> StepLogger.log("Проверить, что удалённый пациент не находится поиском", () -> {
+            assertThat(found).isEmpty();
+        }));
+
+        // Шаг 3. GET /patient/{uuid}?v=full: запись сохранена и помечена удалённой
+        PatientResponse saved = PatientSteps.getPatient(spec, patient.getUuid());
+        softly.check(() -> StepLogger.log("Проверить, что пациент возвращается с признаком voided = true", () -> {
+            assertThat(saved.getVoided()).isTrue();
+        }));
+    }
 }
