@@ -1,7 +1,5 @@
 package api.generators;
 
-// Основан на генераторе из nbank-tests.
-
 import com.github.curiousoddman.rgxgen.RgxGen;
 
 import java.lang.reflect.Field;

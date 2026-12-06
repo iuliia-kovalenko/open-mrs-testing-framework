@@ -14,7 +14,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class CreateUserRequest extends BaseModel {
-    // Префикс autotest: по нему видно, что учётную запись создал тест
     @GeneratingRule(regex = "^autotest[a-z]{8}$")
     private String username;
     @GeneratingRule(regex = "^[A-Z][a-z]{7}[0-9]{2}$")

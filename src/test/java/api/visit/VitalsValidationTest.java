@@ -64,8 +64,7 @@ public class VitalsValidationTest extends BaseTest {
                         -0.1, ValidationError.VALUE_TOO_LOW));
     }
 
-    // Отклонение от тест-плана: план берёт границы из GET /concept/{uuid}?v=full, но там старые границы
-    // понятия (25–43). Сервер проверяет значение по диапазону для пациента с учётом возраста
+    // Сервер проверяет значение по диапазону для пациента с учётом возраста
     // (у взрослого 25–47), поэтому границы берём оттуда же: GET /conceptreferencerange.
     @ParameterizedTest(name = "VIS-08: {0} граница температуры принимается, значение за ней отклоняется")
     @MethodSource("temperatureBounds")

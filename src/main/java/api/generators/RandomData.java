@@ -5,7 +5,7 @@ import org.apache.commons.lang3.RandomStringUtils;
 
 import java.util.Random;
 
-// Как в nbank-tests: случайные значения для тестовых данных.
+// случайные значения для тестовых данных.
 public class RandomData {
     private static final Random random = new Random();
 
