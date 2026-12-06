@@ -88,4 +88,20 @@ public class PatientSearchTest extends BaseTest {
             assertThat(foundWithoutDiacritics).extracting(PatientResponse::getUuid).contains(patient.getUuid());
         }));
     }
+
+    @Test
+    @Tag("P2")
+    @DisplayName("SRCH-05: поиск несуществующего пациента возвращает пустой результат")
+    public void unknownPatientNotFound() {
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Случайная строка, которой нет в данных стенда
+        String query = "nonexistent" + RandomData.getUniqueSuffix();
+
+        // GET /patient?q=: ответ 200 (проверяет спецификация внутри Steps), список пуст
+        List<PatientResponse> found = PatientSteps.searchByName(spec, query);
+        softly.check(() -> StepLogger.log("Проверить, что список результатов пуст", () -> {
+            assertThat(found).isEmpty();
+        }));
+    }
 }
