@@ -100,4 +100,29 @@ public class AppointmentTest extends BaseTest {
                     .returns(AppointmentStatus.SCHEDULED.getValue(), AppointmentResponse::getStatus);
         }));
     }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("APT-06: отменённая встреча получает статус Cancelled и исключается из встреч в статусе Scheduled")
+    @WithPatient     // ПУ-4: пациент создан через API
+    @WithAppointment // ПУ-5: для пациента создана встреча на завтра в 10:00
+    public void cancelledAppointmentIsExcludedFromScheduled(TestPatient patient, AppointmentResponse appointment) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Шаг 1. Сменить статус на Cancelled, ожидаем 200
+        AppointmentSteps.changeStatus(spec, appointment.getUuid(), AppointmentStatus.CANCELLED);
+
+        // Шаг 2. Получить встречу и встречи пациента в статусе Scheduled на её дату
+        AppointmentResponse saved = AppointmentSteps.getAppointment(spec, appointment.getUuid());
+        List<AppointmentResponse> scheduled = AppointmentSteps.searchByDate(spec, patient.getUuid(),
+                TestDates.fromEpochMillis(appointment.getStartDateTime()), AppointmentStatus.SCHEDULED);
+
+        softly.check(() -> StepLogger.log("Проверить статус Cancelled", () -> {
+            assertThat(saved.getStatus()).isEqualTo(AppointmentStatus.CANCELLED.getValue());
+        }));
+        softly.check(() -> StepLogger.log("Проверить, что встречи нет среди встреч в статусе Scheduled", () -> {
+            assertThat(scheduled).extracting(AppointmentResponse::getUuid).doesNotContain(appointment.getUuid());
+        }));
+    }
 }
