@@ -1,0 +1,2838 @@
+# Сгенерировано из swagger OpenMRS 2.8.10 и описаний модуля appointments.
+swagger: "2.0"
+info:
+  title: "OpenMRS O3 — методы, которые проверяют автотесты"
+  version: "1.0"
+  description: |-
+    Только методы из тест-плана (раздел 8.2) и справочники для предусловий, операций: 32.
+    У каждой операции в описании и в x-test-cases перечислены кейсы.
+    Источник ресурсов ядра — swagger OpenMRS 2.8.10. Исправлено по поведению стенда:
+    списки приходят объектом results, изменение (POST /ресурс/{uuid}) отвечает 200,
+    у POST указана модель ответа, добавлены ответы 400 с телом ошибки.
+    Сессия, idgen, имя пациента и модуль встреч в swagger OpenMRS отсутствуют и описаны вручную.
+host: "localhost"
+basePath: "/openmrs/ws/rest/v1"
+schemes:
+  - "http"
+consumes:
+  - "application/json"
+produces:
+  - "application/json"
+securityDefinitions:
+  basic_auth:
+    type: "basic"
+security:
+  - basic_auth: []
+tags:
+  - name: "Сессия и пользователи"
+    description: "AUTH: вход, сессия, пользователи, роли, настройки"
+  - name: "Пациенты"
+    description: "PAT и SRCH: регистрация, поиск, изменение, удаление"
+  - name: "Встречи"
+    description: "APT: модуль appointments (в swagger OpenMRS отсутствует)"
+  - name: "Приём"
+    description: "VIS: визиты, приёмы, показатели, понятия"
+  - name: "Справочники"
+    description: "Предусловия: uuid справочников запрашиваются у сервера"
+paths:
+  "/session":
+    get:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Текущая сессия"
+      operationId: "getSession"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters: []
+      responses:
+        "200":
+          description: "Всегда 200; при неверном пароле или без аутентификации authenticated = false"
+          schema:
+            "$ref": "#/definitions/SessionGet"
+      description: |-
+        Кейсы: AUTH-02, AUTH-03, AUTH-04
+        Не описан в swagger OpenMRS. Поля проверены на стенде.
+      x-test-cases:
+        - "AUTH-02"
+        - "AUTH-03"
+        - "AUTH-04"
+    delete:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Завершить сессию"
+      operationId: "deleteSession"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters: []
+      responses:
+        "204":
+          description: "Сессия завершена"
+      description: |-
+        Кейсы: AUTH-06
+        Не описан в swagger OpenMRS.
+      x-test-cases:
+        - "AUTH-06"
+  "/user":
+    post:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Create with properties in request"
+      operationId: "createUser"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "resource"
+          description: "Resource to create"
+          required: true
+          schema:
+            "$ref": "#/definitions/UserCreate"
+      responses:
+        "401":
+          description: "User not logged in"
+        "201":
+          description: "Пользователь создан"
+          schema:
+            "$ref": "#/definitions/UserGet"
+      description: |-
+        Кейсы: AUTH-03, AUTH-04
+        Тестовый пользователь с заданным паролем и ролью.
+      x-test-cases:
+        - "AUTH-03"
+        - "AUTH-04"
+  "/role":
+    get:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Fetch all non-retired role resources or perform search"
+      description: |-
+        Кейсы: AUTH-08
+        Кейс ждёт матрицу ролей от заказчика.
+      operationId: "getAllRoles"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "limit"
+          in: "query"
+          description: "The number of results to return"
+          required: false
+          type: "integer"
+        - name: "startIndex"
+          in: "query"
+          description: "The offset at which to start"
+          required: false
+          type: "integer"
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "q"
+          in: "query"
+          description: "The search query"
+          required: false
+          type: "string"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Список ролей"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/RoleGet"
+      x-test-cases:
+        - "AUTH-08"
+  "/systemsetting":
+    get:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Fetch all non-retired systemsetting resources or perform search"
+      description: |-
+        Кейсы: AUTH-04
+        Настройка числа неверных попыток входа.
+      operationId: "getAllSystemSettings"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "limit"
+          in: "query"
+          description: "The number of results to return"
+          required: false
+          type: "integer"
+        - name: "startIndex"
+          in: "query"
+          description: "The offset at which to start"
+          required: false
+          type: "integer"
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "q"
+          in: "query"
+          description: "The search query"
+          required: false
+          type: "string"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Список настроек"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/SystemsettingGet"
+      x-test-cases:
+        - "AUTH-04"
+  "/systemsetting/{uuid}":
+    post:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Edit with given uuid, only modifying properties in request"
+      operationId: "updateSystemSetting"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "uuid"
+          in: "path"
+          description: "uuid of resource to update"
+          required: true
+          type: "string"
+        - in: "body"
+          name: "resource"
+          description: "Resource properties to update"
+          required: true
+          schema:
+            "$ref": "#/definitions/SystemsettingUpdate"
+      responses:
+        "201":
+          description: "systemsetting response"
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Настройка изменена"
+          schema:
+            "$ref": "#/definitions/SystemsettingGet"
+      description: |-
+        Кейсы: VIS-11
+        Кейс VIS-11 отложен.
+      x-test-cases:
+        - "VIS-11"
+  "/taskaction":
+    post:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Create with properties in request"
+      operationId: "createTaskAction"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "resource"
+          description: "Resource to create"
+          required: true
+          schema:
+            "$ref": "#/definitions/TaskactionCreate"
+      responses:
+        "201":
+          description: "taskaction response"
+        "401":
+          description: "User not logged in"
+      description: |-
+        Кейсы: VIS-11
+        Кейс VIS-11 отложен.
+      x-test-cases:
+        - "VIS-11"
+  "/patient":
+    get:
+      tags:
+        - "Пациенты"
+      summary: "Fetch all non-retired patient resources or perform search"
+      description: |-
+        Кейсы: SRCH-02, SRCH-03, SRCH-04, SRCH-05, PAT-07, PAT-15, PAT-17, AUTH-05, AUTH-06
+        Поиск по q (имя) или identifier (OpenMRS ID). Без аутентификации — 401/403 (AUTH-05, AUTH-06).
+      operationId: "getAllPatients"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "limit"
+          in: "query"
+          description: "The number of results to return"
+          required: false
+          type: "integer"
+        - name: "startIndex"
+          in: "query"
+          description: "The offset at which to start"
+          required: false
+          type: "integer"
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "q"
+          in: "query"
+          description: "The search query"
+          required: false
+          type: "string"
+        - name: "identifier"
+          in: "query"
+          required: false
+          type: "string"
+      responses:
+        "200":
+          description: "Найденные пациенты"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/PatientGet"
+        "401":
+          description: "Запрос без аутентификации (возможен и 403)"
+      x-test-cases:
+        - "SRCH-02"
+        - "SRCH-03"
+        - "SRCH-04"
+        - "SRCH-05"
+        - "PAT-07"
+        - "PAT-15"
+        - "PAT-17"
+        - "AUTH-05"
+        - "AUTH-06"
+    post:
+      tags:
+        - "Пациенты"
+      summary: "Create with properties in request"
+      operationId: "createPatient"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "resource"
+          description: "Resource to create"
+          required: true
+          schema:
+            "$ref": "#/definitions/PatientCreate"
+      responses:
+        "401":
+          description: "User not logged in"
+        "201":
+          description: "Пациент создан"
+          schema:
+            "$ref": "#/definitions/PatientGet"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: |-
+        Кейсы: PAT-02, PAT-03, PAT-04, PAT-05, PAT-06, PAT-07, PAT-08, PAT-09, PAT-10, PAT-11, PAT-12, PAT-13, PAT-14, PAT-15, E2E-02
+        Ответ — представление default: идентификатор и имя только в поле display.
+      x-test-cases:
+        - "PAT-02"
+        - "PAT-03"
+        - "PAT-04"
+        - "PAT-05"
+        - "PAT-06"
+        - "PAT-07"
+        - "PAT-08"
+        - "PAT-09"
+        - "PAT-10"
+        - "PAT-11"
+        - "PAT-12"
+        - "PAT-13"
+        - "PAT-14"
+        - "PAT-15"
+        - "E2E-02"
+  "/patient/{uuid}":
+    get:
+      tags:
+        - "Пациенты"
+      summary: "Fetch by uuid"
+      operationId: "getPatient"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "uuid"
+          in: "path"
+          description: "uuid to filter by"
+          required: true
+          type: "string"
+      responses:
+        "200":
+          description: "patient response"
+          schema:
+            "$ref": "#/definitions/PatientGet"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      description: "Кейсы: PAT-06"
+      x-test-cases:
+        - "PAT-06"
+    delete:
+      tags:
+        - "Пациенты"
+      summary: "Delete or purge resource by uuid"
+      description: |-
+        Кейсы: PAT-17, APT-13
+        Без purge — пометка voided = 1 (архивный пациент для APT-13). purge=true — полное удаление, его делает очистка после каждого теста; повторный purge тоже отвечает 204.
+      operationId: "deletePatient"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "uuid"
+          in: "path"
+          description: "uuid to delete"
+          required: true
+          type: "string"
+        - name: "purge"
+          in: "query"
+          required: false
+          type: "boolean"
+      responses:
+        "204":
+          description: "Delete successful"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      x-test-cases:
+        - "PAT-17"
+        - "APT-13"
+  "/person/{personUuid}/name/{nameUuid}":
+    post:
+      tags:
+        - "Пациенты"
+      summary: "Изменить имя пациента"
+      operationId: "updatePersonName"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "personUuid"
+          in: "path"
+          description: "uuid пациента (person)"
+          required: true
+          type: "string"
+        - name: "nameUuid"
+          in: "path"
+          description: "uuid имени"
+          required: true
+          type: "string"
+        - in: "body"
+          name: "body"
+          required: true
+          schema:
+            "$ref": "#/definitions/PersonNameUpdate"
+      responses:
+        "200":
+          description: "Имя изменено"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: |-
+        Кейсы: PAT-16
+        Подресурс в swagger OpenMRS отсутствует; на стенде не проверялся.
+      x-test-cases:
+        - "PAT-16"
+  "/idgen/identifiersource/{sourceUuid}/identifier":
+    post:
+      tags:
+        - "Пациенты"
+      summary: "Выдать новый OpenMRS ID"
+      operationId: "generateIdentifier"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "sourceUuid"
+          in: "path"
+          description: "uuid генератора из GET /idgen/identifiersource"
+          required: true
+          type: "string"
+        - in: "body"
+          name: "body"
+          required: true
+          schema:
+            type: "object"
+      responses:
+        "201":
+          description: "Идентификатор выдан"
+          schema:
+            "$ref": "#/definitions/GeneratedIdentifier"
+      description: |-
+        Кейсы: PAT-03, PAT-04
+        Тело запроса — пустой объект {}. Вызывается перед каждым POST /patient. Не описан в swagger OpenMRS.
+      x-test-cases:
+        - "PAT-03"
+        - "PAT-04"
+  "/appointment":
+    post:
+      tags:
+        - "Встречи"
+      summary: "Создать встречу"
+      operationId: "saveAppointment"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "body"
+          required: true
+          schema:
+            "$ref": "#/definitions/AppointmentRequest"
+      responses:
+        "200":
+          description: "Встреча создана (модуль отвечает 200, а не 201)"
+          schema:
+            "$ref": "#/definitions/AppointmentDefaultResponse"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: |-
+        Кейсы: APT-02, APT-05, APT-07, APT-08, APT-09, APT-11, APT-12, APT-13, E2E-02
+        Не описан в swagger OpenMRS; контракт — по исходникам модуля appointments. Если в теле есть uuid, встреча изменяется (перенос, APT-05).
+      x-test-cases:
+        - "APT-02"
+        - "APT-05"
+        - "APT-07"
+        - "APT-08"
+        - "APT-09"
+        - "APT-11"
+        - "APT-12"
+        - "APT-13"
+        - "E2E-02"
+    get:
+      tags:
+        - "Встречи"
+      summary: "Получить встречу по uuid"
+      operationId: "getAppointmentByUuid"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "uuid"
+          in: "query"
+          description: "uuid встречи"
+          required: true
+          type: "string"
+      responses:
+        "200":
+          description: "Встреча"
+          schema:
+            "$ref": "#/definitions/AppointmentDefaultResponse"
+      description: |-
+        Кейсы: VIS-02, VIS-11, E2E-02
+        Не описан в swagger OpenMRS; контракт — по исходникам модуля appointments.
+      x-test-cases:
+        - "VIS-02"
+        - "VIS-11"
+        - "E2E-02"
+  "/appointments/search":
+    post:
+      tags:
+        - "Встречи"
+      summary: "Поиск встреч"
+      operationId: "searchAppointments"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "body"
+          required: true
+          schema:
+            "$ref": "#/definitions/AppointmentSearchRequest"
+      responses:
+        "200":
+          description: "Массив встреч без обёртки results"
+          schema:
+            type: "array"
+            items:
+              "$ref": "#/definitions/AppointmentDefaultResponse"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: |-
+        Кейсы: APT-03, APT-04, APT-14, E2E-02
+        Не описан в swagger OpenMRS; контракт — по исходникам модуля appointments.
+      x-test-cases:
+        - "APT-03"
+        - "APT-04"
+        - "APT-14"
+        - "E2E-02"
+  "/appointments/conflicts":
+    post:
+      tags:
+        - "Встречи"
+      summary: "Проверить конфликты встречи"
+      operationId: "getAppointmentConflicts"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "body"
+          required: true
+          schema:
+            "$ref": "#/definitions/AppointmentRequest"
+      responses:
+        "204":
+          description: "Конфликтов нет, тела нет"
+        "200":
+          description: "Есть конфликты: ключ — тип конфликта, значение — встречи"
+          schema:
+            "$ref": "#/definitions/AppointmentConflicts"
+      description: |-
+        Кейсы: APT-09, E2E-02
+        Не описан в swagger OpenMRS; контракт — по исходникам модуля appointments. Конфликт — предупреждение: сервер вторую встречу не запрещает (правило R8).
+      x-test-cases:
+        - "APT-09"
+        - "E2E-02"
+  "/appointments/{appointmentUuid}/status-change":
+    post:
+      tags:
+        - "Встречи"
+      summary: "Сменить статус встречи"
+      operationId: "changeAppointmentStatus"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "appointmentUuid"
+          in: "path"
+          description: "uuid встречи"
+          required: true
+          type: "string"
+        - in: "body"
+          name: "body"
+          required: true
+          schema:
+            "$ref": "#/definitions/AppointmentStatusChange"
+      responses:
+        "200":
+          description: "Встреча с новым статусом"
+          schema:
+            "$ref": "#/definitions/AppointmentDefaultResponse"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: |-
+        Кейсы: APT-06, VIS-02, VIS-10, E2E-02
+        Не описан в swagger OpenMRS; контракт — по исходникам модуля appointments.
+      x-test-cases:
+        - "APT-06"
+        - "VIS-02"
+        - "VIS-10"
+        - "E2E-02"
+  "/recurring-appointments":
+    post:
+      tags:
+        - "Встречи"
+      summary: "Создать повторяющиеся встречи"
+      operationId: "saveRecurringAppointments"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "body"
+          required: true
+          schema:
+            "$ref": "#/definitions/RecurringAppointmentRequest"
+      responses:
+        "200":
+          description: "Созданные встречи (формат ответа на стенде не проверялся)"
+        "204":
+          description: "По шаблону не получилось ни одной встречи"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: |-
+        Кейсы: APT-15
+        Не описан в swagger OpenMRS; контракт — по исходникам модуля appointments.
+      x-test-cases:
+        - "APT-15"
+  "/visit":
+    get:
+      tags:
+        - "Приём"
+      summary: "Fetch all non-retired visit resources or perform search"
+      description: |-
+        Кейсы: VIS-02, VIS-03, E2E-02
+        Активные визиты пациента.
+      operationId: "getAllVisits"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "patient"
+          in: "query"
+          description: "uuid пациента"
+          required: false
+          type: "string"
+        - name: "includeInactive"
+          in: "query"
+          description: "false — только активные визиты"
+          required: false
+          type: "boolean"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Визиты"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/VisitGet"
+      x-test-cases:
+        - "VIS-02"
+        - "VIS-03"
+        - "E2E-02"
+    post:
+      tags:
+        - "Приём"
+      summary: "Create with properties in request"
+      operationId: "createVisit"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "resource"
+          description: "Resource to create"
+          required: true
+          schema:
+            "$ref": "#/definitions/VisitCreate"
+      responses:
+        "401":
+          description: "User not logged in"
+        "201":
+          description: "Визит открыт"
+          schema:
+            "$ref": "#/definitions/VisitGet"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: "Кейсы: VIS-03, VIS-09, E2E-02"
+      x-test-cases:
+        - "VIS-03"
+        - "VIS-09"
+        - "E2E-02"
+  "/visit/{uuid}":
+    post:
+      tags:
+        - "Приём"
+      summary: "Edit with given uuid, only modifying properties in request"
+      operationId: "updateVisit"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "uuid"
+          in: "path"
+          description: "uuid of resource to update"
+          required: true
+          type: "string"
+        - in: "body"
+          name: "resource"
+          description: "Resource properties to update"
+          required: true
+          schema:
+            "$ref": "#/definitions/VisitUpdate"
+      responses:
+        "201":
+          description: "visit response"
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Визит изменён"
+          schema:
+            "$ref": "#/definitions/VisitGet"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: |-
+        Кейсы: VIS-06, E2E-02
+        Закрытие визита: stopDatetime. Изменение в OpenMRS — POST, а не PUT.
+      x-test-cases:
+        - "VIS-06"
+        - "E2E-02"
+  "/encounter":
+    post:
+      tags:
+        - "Приём"
+      summary: "Create with properties in request"
+      operationId: "createEncounter"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "resource"
+          description: "Resource to create"
+          required: true
+          schema:
+            "$ref": "#/definitions/EncounterCreate"
+      responses:
+        "401":
+          description: "User not logged in"
+        "201":
+          description: "Приём создан"
+          schema:
+            "$ref": "#/definitions/EncounterGet"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: |-
+        Кейсы: VIS-05, E2E-02
+        Приём с показателями (obs) внутри визита.
+      x-test-cases:
+        - "VIS-05"
+        - "E2E-02"
+  "/obs":
+    get:
+      tags:
+        - "Приём"
+      summary: "Fetch all non-retired obs resources or perform search"
+      description: "Кейсы: VIS-05"
+      operationId: "getAllObses"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "limit"
+          in: "query"
+          description: "The number of results to return"
+          required: false
+          type: "integer"
+        - name: "startIndex"
+          in: "query"
+          description: "The offset at which to start"
+          required: false
+          type: "integer"
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "patient"
+          in: "query"
+          required: false
+          type: "string"
+        - name: "concept"
+          in: "query"
+          description: "Must be used with patient"
+          required: false
+          type: "string"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Показатели"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/ObsGet"
+      x-test-cases:
+        - "VIS-05"
+    post:
+      tags:
+        - "Приём"
+      summary: "Create with properties in request"
+      operationId: "createObs"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "resource"
+          description: "Resource to create"
+          required: true
+          schema:
+            "$ref": "#/definitions/ObsCreate"
+      responses:
+        "401":
+          description: "User not logged in"
+        "201":
+          description: "Показатель сохранён"
+          schema:
+            "$ref": "#/definitions/ObsGet"
+        "400":
+          description: "Ошибка валидации; текст в error.message"
+          schema:
+            "$ref": "#/definitions/OpenmrsError"
+      description: |-
+        Кейсы: VIS-07, VIS-08
+        Значение вне абсолютного диапазона понятия отклоняется.
+      x-test-cases:
+        - "VIS-07"
+        - "VIS-08"
+  "/concept/{uuid}":
+    get:
+      tags:
+        - "Приём"
+      summary: "Fetch by uuid"
+      operationId: "getConcept"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "uuid"
+          in: "path"
+          description: "uuid to filter by"
+          required: true
+          type: "string"
+      responses:
+        "200":
+          description: "concept response"
+          schema:
+            "$ref": "#/definitions/ConceptGet"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      description: |-
+        Кейсы: VIS-07, VIS-08
+        Диапазоны значений показателя (hiAbsolute, lowAbsolute).
+      x-test-cases:
+        - "VIS-07"
+        - "VIS-08"
+  "/location":
+    get:
+      tags:
+        - "Справочники"
+      summary: "Fetch all non-retired location resources or perform search"
+      description: "Локация Outpatient Clinic."
+      operationId: "getAllLocations"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "q"
+          in: "query"
+          description: "The search query"
+          required: false
+          type: "string"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Список"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/LocationGet"
+      x-test-cases: []
+  "/patientidentifiertype":
+    get:
+      tags:
+        - "Справочники"
+      summary: "Fetch all non-retired patientidentifiertype resources or perform search"
+      description: "Тип идентификатора OpenMRS ID (поиск по q не работает — берётся весь список)."
+      operationId: "getAllPatientIdentifierTypes"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "q"
+          in: "query"
+          description: "The search query"
+          required: false
+          type: "string"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Список"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/PatientidentifiertypeGet"
+      x-test-cases: []
+  "/visittype":
+    get:
+      tags:
+        - "Справочники"
+      summary: "Fetch all non-retired visittype resources or perform search"
+      description: "Тип визита Facility Visit."
+      operationId: "getAllVisitTypes"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "q"
+          in: "query"
+          description: "The search query"
+          required: false
+          type: "string"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Список"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/VisittypeGet"
+      x-test-cases: []
+  "/encountertype":
+    get:
+      tags:
+        - "Справочники"
+      summary: "Fetch all non-retired encountertype resources or perform search"
+      description: "Тип приёма Vitals."
+      operationId: "getAllEncounterTypes"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "q"
+          in: "query"
+          description: "The search query"
+          required: false
+          type: "string"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Список"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/EncountertypeGet"
+      x-test-cases: []
+  "/idgen/identifiersource":
+    get:
+      tags:
+        - "Справочники"
+      summary: "Генераторы идентификаторов"
+      operationId: "getIdentifierSources"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters: []
+      responses:
+        "200":
+          description: "Список генераторов"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/IdentifierSourceGet"
+      description: "Генератор OpenMRS ID на стенде один. Не описан в swagger OpenMRS."
+      x-test-cases: []
+  "/appointmentService/all/default":
+    get:
+      tags:
+        - "Справочники"
+      summary: "Сервисы встреч"
+      operationId: "getAppointmentServices"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters: []
+      responses:
+        "200":
+          description: "Массив без обёртки results"
+          schema:
+            type: "array"
+            items:
+              "$ref": "#/definitions/AppointmentServiceDefaultResponse"
+      description: "Сервис Outpatient Department. Не описан в swagger OpenMRS; контракт — по исходникам модуля appointments."
+      x-test-cases: []
+definitions:
+  AppointmentConflicts:
+    type: "object"
+    additionalProperties:
+      type: "array"
+      items:
+        "$ref": "#/definitions/AppointmentDefaultResponse"
+    example:
+      PATIENT_DOUBLE_BOOKING:
+        - uuid: "…"
+          status: "Scheduled"
+  AppointmentDefaultResponse:
+    type: "object"
+    properties:
+      uuid:
+        type: "string"
+      appointmentNumber:
+        type: "string"
+      dateCreated:
+        type: "integer"
+        format: "int64"
+        description: "Время в миллисекундах, а не строка, как в запросе"
+      dateAppointmentScheduled:
+        type: "integer"
+        format: "int64"
+        description: "Время в миллисекундах, а не строка, как в запросе"
+      patient:
+        type: "object"
+        properties:
+          uuid:
+            type: "string"
+          name:
+            type: "string"
+          identifier:
+            type: "string"
+          age:
+            type: "integer"
+          gender:
+            type: "string"
+          birthDate:
+            type: "integer"
+            format: "int64"
+            description: "Время в миллисекундах, а не строка, как в запросе"
+      service:
+        "$ref": "#/definitions/AppointmentServiceDefaultResponse"
+      serviceType:
+        type: "object"
+        properties:
+          uuid:
+            type: "string"
+          name:
+            type: "string"
+          duration:
+            type: "integer"
+      location:
+        type: "object"
+        properties:
+          uuid:
+            type: "string"
+          name:
+            type: "string"
+      startDateTime:
+        type: "integer"
+        format: "int64"
+        description: "Время в миллисекундах, а не строка, как в запросе"
+      endDateTime:
+        type: "integer"
+        format: "int64"
+        description: "Время в миллисекундах, а не строка, как в запросе"
+      appointmentKind:
+        type: "string"
+        enum:
+          - "Scheduled"
+          - "WalkIn"
+          - "Virtual"
+      status:
+        type: "string"
+        enum:
+          - "Requested"
+          - "WaitList"
+          - "Scheduled"
+          - "Arrived"
+          - "CheckedIn"
+          - "Completed"
+          - "Cancelled"
+          - "Missed"
+      comments:
+        type: "string"
+      priority:
+        type: "string"
+      voided:
+        type: "boolean"
+      isRecurring:
+        type: "boolean"
+      teleconsultation:
+        type: "boolean"
+      providers:
+        type: "array"
+        items:
+          "$ref": "#/definitions/AppointmentProviderDetail"
+      additionalInfo:
+        type: "object"
+  AppointmentProviderDetail:
+    type: "object"
+    properties:
+      uuid:
+        type: "string"
+      name:
+        type: "string"
+      comments:
+        type: "string"
+      response:
+        type: "string"
+  AppointmentRequest:
+    type: "object"
+    properties:
+      uuid:
+        type: "string"
+        description: "Только для изменения существующей встречи"
+      patientUuid:
+        type: "string"
+      serviceUuid:
+        type: "string"
+      serviceTypeUuid:
+        type: "string"
+      locationUuid:
+        type: "string"
+      startDateTime:
+        type: "string"
+        example: "2026-11-24T10:00:00.000+0000"
+      endDateTime:
+        type: "string"
+        example: "2026-11-24T10:00:00.000+0000"
+      appointmentKind:
+        type: "string"
+        enum:
+          - "Scheduled"
+          - "WalkIn"
+          - "Virtual"
+      status:
+        type: "string"
+        enum:
+          - "Requested"
+          - "WaitList"
+          - "Scheduled"
+          - "Arrived"
+          - "CheckedIn"
+          - "Completed"
+          - "Cancelled"
+          - "Missed"
+      comments:
+        type: "string"
+      priority:
+        type: "string"
+      providers:
+        type: "array"
+        items:
+          "$ref": "#/definitions/AppointmentProviderDetail"
+      reasonConceptUuids:
+        type: "array"
+        items:
+          type: "string"
+    required:
+      - "patientUuid"
+      - "serviceUuid"
+      - "startDateTime"
+      - "endDateTime"
+  AppointmentSearchRequest:
+    type: "object"
+    properties:
+      patientUuid:
+        type: "string"
+      startDate:
+        type: "string"
+        example: "2026-11-24T10:00:00.000+0000"
+      endDate:
+        type: "string"
+        example: "2026-11-24T10:00:00.000+0000"
+    description: "Поля, которые используют тесты; без startDate — 400 (APT-14)"
+  AppointmentServiceDefaultResponse:
+    type: "object"
+    properties:
+      uuid:
+        type: "string"
+      appointmentServiceId:
+        type: "integer"
+      name:
+        type: "string"
+      description:
+        type: "string"
+      speciality:
+        type: "object"
+      startTime:
+        type: "string"
+      endTime:
+        type: "string"
+      maxAppointmentsLimit:
+        type: "integer"
+      durationMins:
+        type: "integer"
+      location:
+        type: "object"
+      color:
+        type: "string"
+      initialAppointmentStatus:
+        type: "string"
+      creatorName:
+        type: "string"
+      attributes:
+        type: "array"
+        items:
+          type: "object"
+  AppointmentStatusChange:
+    type: "object"
+    properties:
+      toStatus:
+        type: "string"
+        enum:
+          - "Requested"
+          - "WaitList"
+          - "Scheduled"
+          - "Arrived"
+          - "CheckedIn"
+          - "Completed"
+          - "Cancelled"
+          - "Missed"
+      onDate:
+        type: "string"
+        description: "Необязательно"
+    required:
+      - "toStatus"
+  ConceptCreate:
+    required:
+      - "conceptClass"
+      - "datatype"
+      - "names"
+    properties:
+      names:
+        type: "array"
+        items:
+          "$ref": "#/definitions/ConceptNameCreate"
+      datatype:
+        type: "string"
+        example: "uuid"
+      set:
+        type: "boolean"
+      version:
+        type: "string"
+      answers:
+        type: "array"
+        items:
+          type: "string"
+          example: "uuid"
+      setMembers:
+        type: "array"
+        items:
+          type: "string"
+          example: "uuid"
+      hiNormal:
+        type: "string"
+      hiAbsolute:
+        type: "string"
+      hiCritical:
+        type: "string"
+      lowNormal:
+        type: "string"
+      lowAbsolute:
+        type: "string"
+      lowCritical:
+        type: "string"
+      units:
+        type: "string"
+      allowDecimal:
+        type: "string"
+      displayPrecision:
+        type: "string"
+      conceptClass:
+        type: "string"
+      descriptions:
+        type: "array"
+        items:
+          type: "string"
+      mappings:
+        type: "array"
+        items:
+          type: "string"
+  ConceptDescriptionGetRef:
+    type: "object"
+    description: "Модели нет в исходном swagger OpenMRS"
+  ConceptGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      name:
+        "$ref": "#/definitions/ConceptNameGet"
+      datatype:
+        "$ref": "#/definitions/ConceptdatatypeGetRef"
+      conceptClass:
+        "$ref": "#/definitions/ConceptclassGetRef"
+      set:
+        type: "boolean"
+      version:
+        type: "string"
+      retired:
+        type: "boolean"
+      names:
+        type: "array"
+        items:
+          "$ref": "#/definitions/ConceptNameGetRef"
+      descriptions:
+        type: "array"
+        items:
+          "$ref": "#/definitions/ConceptDescriptionGetRef"
+      mappings:
+        type: "array"
+        items:
+          "$ref": "#/definitions/ConceptMappingGetRef"
+      answers:
+        type: "array"
+        items:
+          type: "object"
+      setMembers:
+        type: "array"
+        items:
+          type: "object"
+  ConceptGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  ConceptMappingGetRef:
+    type: "object"
+    description: "Модели нет в исходном swagger OpenMRS"
+  ConceptNameCreate:
+    type: "object"
+    description: "Модели нет в исходном swagger OpenMRS"
+  ConceptNameGet:
+    type: "object"
+    description: "Модели нет в исходном swagger OpenMRS"
+  ConceptNameGetRef:
+    type: "object"
+    description: "Модели нет в исходном swagger OpenMRS"
+  ConceptclassGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  ConceptdatatypeGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  EncounterCreate:
+    required:
+      - "encounterType"
+      - "patient"
+    properties:
+      patient:
+        "$ref": "#/definitions/PatientCreate"
+      encounterType:
+        "$ref": "#/definitions/EncountertypeCreate"
+      encounterDatetime:
+        type: "string"
+        format: "date"
+      location:
+        "$ref": "#/definitions/LocationCreate"
+      form:
+        "$ref": "#/definitions/FormCreate"
+      provider:
+        type: "string"
+      orders:
+        type: "array"
+        items:
+          "$ref": "#/definitions/OrderCreate"
+      obs:
+        type: "array"
+        items:
+          "$ref": "#/definitions/ObsCreate"
+  EncounterGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      encounterDatetime:
+        type: "string"
+        format: "date"
+      provider:
+        type: "string"
+      voided:
+        type: "boolean"
+      patient:
+        "$ref": "#/definitions/PatientGetRef"
+      location:
+        "$ref": "#/definitions/LocationGetRef"
+      form:
+        "$ref": "#/definitions/FormGetRef"
+      encounterType:
+        "$ref": "#/definitions/EncountertypeGetRef"
+      obs:
+        type: "array"
+        items:
+          "$ref": "#/definitions/ObsGetRef"
+      orders:
+        type: "array"
+        items:
+          "$ref": "#/definitions/OrderGetRef"
+  EncounterGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+  EncountertypeCreate:
+    required:
+      - "description"
+      - "name"
+    properties:
+      name:
+        type: "string"
+      description:
+        type: "string"
+  EncountertypeGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  EncountertypeGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  FormCreate:
+    required:
+      - "name"
+      - "version"
+    properties:
+      name:
+        type: "string"
+      description:
+        type: "string"
+      version:
+        type: "string"
+      encounterType:
+        type: "string"
+      build:
+        type: "integer"
+        format: "int32"
+      published:
+        type: "boolean"
+        default: false
+      formFields:
+        type: "array"
+        items:
+          type: "string"
+      xslt:
+        type: "string"
+      template:
+        type: "string"
+  FormGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  GeneratedIdentifier:
+    type: "object"
+    properties:
+      identifier:
+        type: "string"
+    example:
+      identifier: "10003W1"
+  IdentifierSourceGet:
+    type: "object"
+    properties:
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      type:
+        type: "string"
+      baseCharacterSet:
+        type: "string"
+      identifierType:
+        type: "object"
+  LocationCreate:
+    required:
+      - "name"
+    properties:
+      name:
+        type: "string"
+      description:
+        type: "string"
+      address1:
+        type: "string"
+      address2:
+        type: "string"
+      cityVillage:
+        type: "string"
+      stateProvince:
+        type: "string"
+      country:
+        type: "string"
+      postalCode:
+        type: "string"
+      latitude:
+        type: "string"
+      longitude:
+        type: "string"
+      countyDistrict:
+        type: "string"
+      address3:
+        type: "string"
+      address4:
+        type: "string"
+      address5:
+        type: "string"
+      address6:
+        type: "string"
+      tags:
+        type: "array"
+        items:
+          type: "string"
+      parentLocation:
+        type: "string"
+      childLocations:
+        type: "array"
+        items:
+          type: "string"
+  LocationGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      address1:
+        type: "string"
+      address2:
+        type: "string"
+      cityVillage:
+        type: "string"
+      stateProvince:
+        type: "string"
+      country:
+        type: "string"
+      postalCode:
+        type: "string"
+      latitude:
+        type: "string"
+      longitude:
+        type: "string"
+      countyDistrict:
+        type: "string"
+      address3:
+        type: "string"
+      address4:
+        type: "string"
+      address5:
+        type: "string"
+      address6:
+        type: "string"
+      tags:
+        type: "array"
+        items:
+          "$ref": "#/definitions/LocationtagGetRef"
+      parentLocation:
+        "$ref": "#/definitions/LocationGetRef"
+      childLocations:
+        type: "array"
+        items:
+          "$ref": "#/definitions/LocationGetRef"
+  LocationGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  LocationtagGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  ObsCreate:
+    required:
+      - "concept"
+      - "obsDatetime"
+      - "person"
+    properties:
+      person:
+        type: "string"
+        example: "uuid"
+      obsDatetime:
+        type: "string"
+        format: "date-time"
+      concept:
+        type: "string"
+        example: "uuid"
+      location:
+        type: "string"
+      order:
+        type: "string"
+      encounter:
+        type: "string"
+      accessionNumber:
+        type: "string"
+      groupMembers:
+        type: "array"
+        items:
+          type: "string"
+      valueCodedName:
+        type: "string"
+      comment:
+        type: "string"
+      voided:
+        type: "boolean"
+      value:
+        type: "string"
+      valueModifier:
+        type: "string"
+      formFieldPath:
+        type: "string"
+      formFieldNamespace:
+        type: "string"
+      status:
+        type: "string"
+        enum:
+          - "PRELIMINARY"
+          - "FINAL"
+          - "AMENDED"
+      interpretation:
+        type: "string"
+        enum:
+          - "NORMAL"
+          - "ABNORMAL"
+          - "CRITICALLY_ABNORMAL"
+          - "NEGATIVE"
+          - "POSITIVE"
+          - "CRITICALLY_LOW"
+          - "LOW"
+          - "HIGH"
+          - "CRITICALLY_HIGH"
+          - "VERY_SUSCEPTIBLE"
+          - "SUSCEPTIBLE"
+          - "INTERMEDIATE"
+          - "RESISTANT"
+          - "SIGNIFICANT_CHANGE_DOWN"
+          - "SIGNIFICANT_CHANGE_UP"
+          - "OFF_SCALE_LOW"
+          - "OFF_SCALE_HIGH"
+  ObsGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      obsDatetime:
+        type: "string"
+        format: "date"
+      accessionNumber:
+        type: "string"
+      comment:
+        type: "string"
+      voided:
+        type: "boolean"
+      value:
+        type: "string"
+      valueModifier:
+        type: "string"
+      concept:
+        "$ref": "#/definitions/ConceptGetRef"
+      person:
+        "$ref": "#/definitions/PersonGetRef"
+      obsGroup:
+        "$ref": "#/definitions/ObsGetRef"
+      groupMembers:
+        type: "array"
+        items:
+          "$ref": "#/definitions/ObsGetRef"
+      valueCodedName:
+        "$ref": "#/definitions/ConceptNameGetRef"
+      location:
+        "$ref": "#/definitions/LocationGetRef"
+      order:
+        "$ref": "#/definitions/OrderGetRef"
+      encounter:
+        "$ref": "#/definitions/EncounterGetRef"
+      formFieldPath:
+        type: "string"
+      formFieldNamespace:
+        type: "string"
+      status:
+        type: "string"
+        enum:
+          - "PRELIMINARY"
+          - "FINAL"
+          - "AMENDED"
+      interpretation:
+        type: "string"
+        enum:
+          - "NORMAL"
+          - "ABNORMAL"
+          - "CRITICALLY_ABNORMAL"
+          - "NEGATIVE"
+          - "POSITIVE"
+          - "CRITICALLY_LOW"
+          - "LOW"
+          - "HIGH"
+          - "CRITICALLY_HIGH"
+          - "VERY_SUSCEPTIBLE"
+          - "SUSCEPTIBLE"
+          - "INTERMEDIATE"
+          - "RESISTANT"
+          - "SIGNIFICANT_CHANGE_DOWN"
+          - "SIGNIFICANT_CHANGE_UP"
+          - "OFF_SCALE_LOW"
+          - "OFF_SCALE_HIGH"
+  ObsGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      formFieldPath:
+        type: "string"
+      formFieldNamespace:
+        type: "string"
+      status:
+        type: "string"
+        enum:
+          - "PRELIMINARY"
+          - "FINAL"
+          - "AMENDED"
+      interpretation:
+        type: "string"
+        enum:
+          - "NORMAL"
+          - "ABNORMAL"
+          - "CRITICALLY_ABNORMAL"
+          - "NEGATIVE"
+          - "POSITIVE"
+          - "CRITICALLY_LOW"
+          - "LOW"
+          - "HIGH"
+          - "CRITICALLY_HIGH"
+          - "VERY_SUSCEPTIBLE"
+          - "SUSCEPTIBLE"
+          - "INTERMEDIATE"
+          - "RESISTANT"
+          - "SIGNIFICANT_CHANGE_DOWN"
+          - "SIGNIFICANT_CHANGE_UP"
+          - "OFF_SCALE_LOW"
+          - "OFF_SCALE_HIGH"
+  OpenmrsError:
+    type: "object"
+    properties:
+      error:
+        type: "object"
+        properties:
+          message:
+            type: "string"
+          code:
+            type: "string"
+          detail:
+            type: "string"
+          globalErrors:
+            type: "array"
+            items:
+              type: "object"
+          fieldErrors:
+            type: "object"
+  OrderCreate:
+    required:
+      - "concept"
+      - "orderType"
+      - "patient"
+    properties:
+      encounter:
+        type: "string"
+        example: "uuid"
+      orderType:
+        type: "string"
+        example: "uuid"
+      action:
+        type: "string"
+        enum:
+          - "NEW"
+          - "REVISE"
+          - "DISCONTINUE"
+          - "RENEW"
+      accessionNumber:
+        type: "string"
+      dateActivated:
+        type: "string"
+        format: "date"
+      scheduledDate:
+        type: "string"
+        format: "date"
+      patient:
+        type: "string"
+        example: "uuid"
+      concept:
+        type: "string"
+        example: "uuid"
+      careSetting:
+        type: "string"
+        example: "uuid"
+      dateStopped:
+        type: "string"
+        format: "date"
+      autoExpireDate:
+        type: "string"
+        format: "date"
+      orderer:
+        type: "string"
+        example: "uuid"
+      previousOrder:
+        type: "string"
+        example: "uuid"
+      urgency:
+        type: "string"
+        enum:
+          - "ROUTINE"
+          - "STAT"
+          - "ON_SCHEDULED_DATE"
+      orderReason:
+        type: "string"
+        example: "uuid"
+      orderReasonNonCoded:
+        type: "string"
+      instructions:
+        type: "string"
+      commentToFulfiller:
+        type: "string"
+  OrderGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+  PatientCreate:
+    required:
+      - "identifiers"
+      - "person"
+    properties:
+      person:
+        "$ref": "#/definitions/PersonCreate"
+      identifiers:
+        type: "array"
+        items:
+          "$ref": "#/definitions/PatientIdentifierCreate"
+  PatientGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      identifiers:
+        type: "array"
+        items:
+          "$ref": "#/definitions/PatientIdentifierGetRef"
+      preferred:
+        type: "boolean"
+        default: false
+      voided:
+        type: "boolean"
+      person:
+        "$ref": "#/definitions/PersonGetRef"
+  PatientGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+  PatientIdentifierCreate:
+    type: "object"
+    properties:
+      identifier:
+        type: "string"
+        description: "OpenMRS ID из POST /idgen/…/identifier"
+      identifierType:
+        type: "string"
+        description: "uuid типа OpenMRS ID"
+      location:
+        type: "string"
+        description: "uuid локации"
+      preferred:
+        type: "boolean"
+    required:
+      - "identifier"
+      - "identifierType"
+  PatientIdentifierGetRef:
+    type: "object"
+    description: "Модели нет в исходном swagger OpenMRS"
+  PatientidentifiertypeGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      format:
+        type: "string"
+      formatDescription:
+        type: "string"
+      required:
+        type: "boolean"
+      checkDigit:
+        type: "boolean"
+      validator:
+        type: "string"
+      locationBehavior:
+        type: "string"
+        enum:
+          - "REQUIRED"
+          - "NOT_USED"
+      uniquenessBehavior:
+        type: "string"
+  PersonAddressCreate:
+    type: "object"
+    properties:
+      address1:
+        type: "string"
+      address2:
+        type: "string"
+      cityVillage:
+        type: "string"
+      stateProvince:
+        type: "string"
+      country:
+        type: "string"
+      postalCode:
+        type: "string"
+      preferred:
+        type: "boolean"
+  PersonAttributeCreate:
+    type: "object"
+    properties:
+      attributeType:
+        type: "string"
+        description: "uuid типа атрибута, например телефона"
+      value:
+        type: "string"
+  PersonCreate:
+    required:
+      - "gender"
+      - "names"
+    properties:
+      names:
+        type: "array"
+        items:
+          "$ref": "#/definitions/PersonNameCreate"
+      gender:
+        type: "string"
+        enum:
+          - "M"
+          - "F"
+          - "O"
+          - "U"
+        description: "Обязателен у пациента; сервер набор значений не проверяет"
+      age:
+        type: "integer"
+        format: "int32"
+      birthdate:
+        type: "string"
+        format: "date"
+      birthdateEstimated:
+        type: "boolean"
+        default: false
+      dead:
+        type: "boolean"
+        default: false
+      deathDate:
+        type: "string"
+        format: "date"
+      causeOfDeath:
+        type: "string"
+      addresses:
+        type: "array"
+        items:
+          "$ref": "#/definitions/PersonAddressCreate"
+      attributes:
+        type: "array"
+        items:
+          "$ref": "#/definitions/PersonAttributeCreate"
+      deathdateEstimated:
+        type: "boolean"
+        default: false
+  PersonGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+  PersonNameCreate:
+    type: "object"
+    properties:
+      givenName:
+        type: "string"
+      middleName:
+        type: "string"
+      familyName:
+        type: "string"
+      preferred:
+        type: "boolean"
+    required:
+      - "givenName"
+      - "familyName"
+  PersonNameUpdate:
+    type: "object"
+    properties:
+      givenName:
+        type: "string"
+      middleName:
+        type: "string"
+      familyName:
+        type: "string"
+      preferred:
+        type: "boolean"
+  PrivilegeCreate:
+    required:
+      - "name"
+    properties:
+      name:
+        type: "string"
+      description:
+        type: "string"
+  PrivilegeGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  RecurringAppointmentRequest:
+    type: "object"
+    properties:
+      appointmentRequest:
+        "$ref": "#/definitions/AppointmentRequest"
+      recurringPattern:
+        "$ref": "#/definitions/RecurringPattern"
+      timeZone:
+        type: "string"
+      applyForAll:
+        type: "boolean"
+  RecurringPattern:
+    type: "object"
+    properties:
+      type:
+        type: "string"
+        example: "WEEK"
+      period:
+        type: "integer"
+      frequency:
+        type: "integer"
+      endDate:
+        type: "string"
+        example: "2026-11-24T10:00:00.000+0000"
+      daysOfWeek:
+        type: "array"
+        items:
+          type: "string"
+  RoleCreate:
+    required:
+      - "name"
+    properties:
+      name:
+        type: "string"
+      description:
+        type: "string"
+      privileges:
+        type: "array"
+        items:
+          "$ref": "#/definitions/PrivilegeCreate"
+      inheritedRoles:
+        type: "array"
+        items:
+          "$ref": "#/definitions/RoleCreate"
+  RoleGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      privileges:
+        type: "array"
+        items:
+          "$ref": "#/definitions/PrivilegeGetRef"
+      inheritedRoles:
+        type: "array"
+        items:
+          "$ref": "#/definitions/RoleGetRef"
+  RoleGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  SessionGet:
+    type: "object"
+    properties:
+      authenticated:
+        type: "boolean"
+      locale:
+        type: "string"
+      allowedLocales:
+        type: "array"
+        items:
+          type: "string"
+      sessionLocation:
+        type: "object"
+        description: "Ссылка на локацию сессии"
+      currentProvider:
+        type: "object"
+      user:
+        type: "object"
+        properties:
+          uuid:
+            type: "string"
+          display:
+            type: "string"
+          username:
+            type: "string"
+            description: "У admin пустое (null), логин в systemId"
+          systemId:
+            type: "string"
+          person:
+            type: "object"
+          privileges:
+            type: "array"
+            items:
+              type: "object"
+          roles:
+            type: "array"
+            items:
+              type: "object"
+          userProperties:
+            type: "object"
+  SystemsettingGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      property:
+        type: "string"
+      value:
+        type: "string"
+      description:
+        type: "string"
+      display:
+        type: "string"
+  SystemsettingUpdate:
+    properties:
+      description:
+        type: "string"
+      datatypeClassname:
+        type: "string"
+      datatypeConfig:
+        type: "string"
+      preferredHandlerClassname:
+        type: "string"
+      handlerConfig:
+        type: "string"
+      value:
+        type: "string"
+  TaskactionCreate:
+    required:
+      - "action"
+    properties:
+      tasks:
+        type: "array"
+        items:
+          type: "string"
+      allTasks:
+        type: "boolean"
+      action:
+        type: "string"
+        enum:
+          - "SCHEDULETASK"
+          - "SHUTDOWNTASK"
+          - "RESCHEDULETASK"
+          - "RESCHEDULEALLTASKS"
+          - "DELETE"
+          - "RUNTASK"
+  UserCreate:
+    required:
+      - "name"
+      - "password"
+      - "person"
+      - "username"
+    properties:
+      name:
+        type: "string"
+      description:
+        type: "string"
+      username:
+        type: "string"
+      password:
+        type: "string"
+      person:
+        "$ref": "#/definitions/PersonCreate"
+      systemId:
+        type: "string"
+      userProperties:
+        type: "object"
+      roles:
+        type: "array"
+        items:
+          "$ref": "#/definitions/RoleCreate"
+      proficientLocales:
+        type: "array"
+        items:
+          type: "object"
+      secretQuestion:
+        type: "string"
+  UserGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      username:
+        type: "string"
+      systemId:
+        type: "string"
+      userProperties:
+        type: "object"
+      person:
+        "$ref": "#/definitions/PersonGetRef"
+      privileges:
+        type: "array"
+        items:
+          "$ref": "#/definitions/PrivilegeGetRef"
+      roles:
+        type: "array"
+        items:
+          "$ref": "#/definitions/RoleGetRef"
+  VisitAttributeCreate:
+    type: "object"
+    description: "Модели нет в исходном swagger OpenMRS"
+  VisitCreate:
+    required:
+      - "patient"
+      - "visitType"
+    properties:
+      patient:
+        type: "string"
+        example: "uuid"
+      visitType:
+        type: "string"
+        example: "uuid"
+      startDatetime:
+        type: "string"
+        format: "date"
+      location:
+        type: "string"
+        example: "uuid"
+      indication:
+        type: "string"
+      stopDatetime:
+        type: "string"
+        format: "date"
+      encounters:
+        type: "array"
+        items:
+          type: "string"
+          example: "uuid"
+      attributes:
+        type: "array"
+        items:
+          "$ref": "#/definitions/VisitAttributeCreate"
+  VisitGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      startDatetime:
+        type: "string"
+        format: "date"
+      stopDatetime:
+        type: "string"
+        format: "date"
+      attributes:
+        type: "array"
+        items:
+          type: "string"
+      voided:
+        type: "boolean"
+      patient:
+        "$ref": "#/definitions/PatientGetRef"
+      visitType:
+        "$ref": "#/definitions/VisittypeGetRef"
+      indication:
+        "$ref": "#/definitions/ConceptGetRef"
+      location:
+        "$ref": "#/definitions/LocationGetRef"
+      encounters:
+        type: "array"
+        items:
+          "$ref": "#/definitions/EncounterGetRef"
+  VisitUpdate:
+    properties:
+      visitType:
+        "$ref": "#/definitions/VisittypeCreate"
+      startDatetime:
+        type: "string"
+        format: "date"
+      location:
+        "$ref": "#/definitions/LocationCreate"
+      indication:
+        "$ref": "#/definitions/ConceptCreate"
+      stopDatetime:
+        type: "string"
+        format: "date"
+      encounters:
+        type: "array"
+        items:
+          "$ref": "#/definitions/EncounterCreate"
+      attributes:
+        type: "array"
+        items:
+          type: "string"
+  VisittypeCreate:
+    required:
+      - "name"
+    properties:
+      name:
+        type: "string"
+      description:
+        type: "string"
+  VisittypeGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+  VisittypeGetRef:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"

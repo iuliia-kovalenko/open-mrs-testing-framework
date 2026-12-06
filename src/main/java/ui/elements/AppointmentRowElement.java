@@ -1,5 +1,6 @@
 package ui.elements;
 
+import api.models.AppointmentStatus;
 import com.codeborne.selenide.SelenideElement;
 
 import static com.codeborne.selenide.Condition.exactText;
@@ -17,8 +18,8 @@ public class AppointmentRowElement extends BaseElement {
         element.$$("button").findBy(exactText("Check In")).click();
     }
 
-    // Статус в таблице пишется словами: Scheduled, Checked in, Completed
-    public void shouldHaveStatus(String status) {
-        element.shouldHave(text(status));
+    // Статус в таблице подписан словами (Scheduled, Checked in, Completed) — берём подпись из enum
+    public void shouldHaveStatus(AppointmentStatus status) {
+        element.shouldHave(text(status.getLabel()));
     }
 }

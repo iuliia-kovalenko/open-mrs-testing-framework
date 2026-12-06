@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import common.reporting.StepLogger;
 import api.requests.steps.PatientSteps;
 import api.specs.RequestSpecs;
+import common.annotations.WithPatient;
 
 import java.util.List;
 
@@ -20,11 +21,11 @@ public class PatientSearchTest extends BaseTest {
     @Test
     @Tag("P0")
     @DisplayName("SRCH-02: поиск пациента по OpenMRS ID")
-    public void patientFoundByIdentifier() {
+    @WithPatient // ПУ-4: пациент создан через API
+    public void patientFoundByIdentifier(TestPatient patient) {
 
         RequestSpecification spec = RequestSpecs.adminSpec();
 
-        TestPatient patient = PatientSteps.createPatient(spec);
         List<PatientResponse> found = PatientSteps.searchByIdentifier(spec, patient.getOpenMrsId());
 
         softly.check(() -> StepLogger.log("Проверить, что найден ровно один пациент", () -> {

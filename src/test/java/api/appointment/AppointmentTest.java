@@ -15,8 +15,9 @@ import common.reporting.StepLogger;
 import api.requests.skeleton.Endpoint;
 import api.requests.skeleton.requests.ValidatedActionRequester;
 import api.requests.steps.AppointmentSteps;
-import api.requests.steps.PatientSteps;
 import api.specs.RequestSpecs;
+import common.annotations.WithAppointment;
+import common.annotations.WithPatient;
 import api.specs.ResponseSpecs;
 
 import java.time.Instant;
@@ -31,12 +32,10 @@ public class AppointmentTest extends BaseTest {
     @Test
     @Tag("P0")
     @DisplayName("APT-02: создание встречи в статусе Scheduled")
-    public void appointmentIsCreated() {
+    @WithPatient // ПУ-4: пациент создан через API
+    public void appointmentIsCreated(TestPatient patient) {
 
         RequestSpecification spec = RequestSpecs.adminSpec();
-
-        // ПУ-4: создаём пациента
-        TestPatient patient = PatientSteps.createPatient(spec);
 
         // Формируем запрос
         AppointmentRequest request = AppointmentSteps.createAppointmentRequest(patient);
@@ -61,22 +60,18 @@ public class AppointmentTest extends BaseTest {
     @Test
     @Tag("P0")
     @DisplayName("APT-03: встреча находится поиском на дату")
-    public void appointmentFoundByDate() {
+    @WithPatient     // ПУ-4: пациент создан через API
+    @WithAppointment // ПУ-5: для пациента создана встреча на завтра в 10:00
+    public void appointmentFoundByDate(TestPatient patient, AppointmentResponse appointment) {
 
         RequestSpecification spec = RequestSpecs.adminSpec();
 
-        TestPatient patient = PatientSteps.createPatient(spec);
-        AppointmentResponse created = AppointmentSteps.createAppointment(spec, patient);
-
-        softly.check(() -> StepLogger.log("Проверить, что UUID созданной встречи не пустой", () -> {
-            assertThat(created.getUuid()).isNotBlank();}));
-
         // Для поиска берём дату созданной встречи
-        ZonedDateTime appointmentDate = Instant.ofEpochMilli(created.getStartDateTime()).atZone(ZoneOffset.UTC);
+        ZonedDateTime appointmentDate = Instant.ofEpochMilli(appointment.getStartDateTime()).atZone(ZoneOffset.UTC);
 
         List<AppointmentResponse> found = AppointmentSteps.searchByDate(spec, patient.getUuid(), appointmentDate);
 
         softly.check(() -> StepLogger.log("Проверить наличие созданной встречи в результатах поиска", () -> {
-            assertThat(found).extracting(AppointmentResponse::getUuid).contains(created.getUuid());}));
+            assertThat(found).extracting(AppointmentResponse::getUuid).contains(appointment.getUuid());}));
     }
 }

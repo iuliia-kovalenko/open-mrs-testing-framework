@@ -4,17 +4,20 @@
 
 ## Стек
 
-Java 21, Maven, JUnit 5, RestAssured, Lombok, AssertJ, Allure, JDBC (MariaDB), Docker Compose.
+Java 21, Maven, JUnit 5, RestAssured, Selenide, Selenoid, Lombok, AssertJ, Allure, JDBC (MariaDB), Docker Compose.
 
 ## Статус
 
 Готово: каркас фреймворка и все 11 API-кейсов приоритета P0 — AUTH-02, PAT-02, PAT-03, SRCH-02, APT-02, APT-03, VIS-02, VIS-03, VIS-05, VIS-06, E2E-02.
+UI-кейсы P0: VIS-01, VIS-04.
 
 ## Устройство фреймворка
 
 - Тест вызывает Steps, Steps передают запрос Requester-у, Requester отправляет его в OpenMRS по `Endpoint` и спецификациям (схема ниже).
 - Тестовые данные случайные (`RandomModelGenerator`), UUID справочников запрашиваются у сервера.
+- Предусловия задаются аннотациями над тестом (`@WithPatient`, `@WithActiveVisit`, `@WithAppointment`): данные создаются через API до теста и приходят в тест параметрами.
 - Проверки — AssertJ `SoftAssertions` с шагами Allure; запрос и ответ сравниваются по правилам из `model-comparison.properties`.
+- В UI-тестах каждый метод Page Object — шаг Allure с понятным названием; действия и проверки Selenide (`allure-selenide`) вложены в него, при падении шага прикладывается скриншот.
 - После каждого теста созданные данные удаляются полностью: визиты, приёмы, показатели и встречи — SQL-запросами, сам пациент — через API с `purge=true`.
 - Сквозной сценарий E2E-02 дополнительно проверяет записи в базе через JDBC.
 - Приоритет кейса задаётся тегом `@Tag("P0")`; профиль `smoke` запускает кейсы P0.
@@ -46,6 +49,8 @@ Java 21, Maven, JUnit 5, RestAssured, Lombok, AssertJ, Allure, JDBC (MariaDB), D
    scripts/pull-browser-images.sh
    ```
    Сессии браузеров с VNC видны в Selenoid UI: http://localhost:6567
+   Если порт 4444 занят Selenoid другого проекта, остановите его до `docker compose up -d`.
+   Selenoid этого проекта запускает браузеры в сети стенда, иначе браузер не найдёт адрес `gateway`.
 5. Посмотреть отчёт Allure:
    ```bash
    mvn allure:serve

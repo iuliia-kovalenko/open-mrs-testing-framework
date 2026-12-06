@@ -6,6 +6,7 @@ import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.SelenideElement;
 import com.codeborne.selenide.WebDriverRunner;
+import common.reporting.StepLogger;
 import org.openqa.selenium.Cookie;
 import ui.elements.BaseElement;
 
@@ -17,16 +18,25 @@ import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$$;
 
 // Общее для всех страниц. url() — путь страницы относительно uiBaseUrl (http://gateway/openmrs/spa).
+//
+// Каждый публичный метод страницы — один шаг Allure с понятным названием (StepLogger.log).
+// Действия и проверки Selenide (allure-selenide) попадают внутрь этого шага: в отчёте сверху читается
+// сценарий, а локаторы видны, только если шаг раскрыть.
 public abstract class BasePage<T extends BasePage<T>> {
 
     private final ElementsCollection snackbars = $$(".omrs-snackbars-container .cds--actionable-notification");
 
     public abstract String url();
 
+    // Название страницы в шагах отчёта: «Открыть <pageName>»
+    protected abstract String pageName();
+
     // В nbank Selenide.open(url, Class) создаёт новый объект страницы. Здесь у страниц бывают параметры
     // (UUID пациента в url карты), поэтому открываем url и возвращаем этот же объект.
     public T open() {
-        Selenide.open(url());
+        StepLogger.log("Открыть " + pageName(), () -> {
+            Selenide.open(url());
+        });
         return (T) this;
     }
 
@@ -36,7 +46,9 @@ public abstract class BasePage<T extends BasePage<T>> {
 
     // Всплывающее уведомление OpenMRS после действия (аналог checkAlertMessageAndAccept в nbank)
     public T checkSnackbar(Snackbar snackbar) {
-        snackbars.findBy(text(snackbar.getMessage())).shouldBe(visible);
+        StepLogger.log("Проверить уведомление «" + snackbar.getMessage() + "»", () -> {
+            snackbars.findBy(text(snackbar.getMessage())).shouldBe(visible);
+        });
         return (T) this;
     }
 
