@@ -12,7 +12,9 @@ import api.requests.steps.PatientSteps;
 import api.specs.RequestSpecs;
 import common.annotations.WithPatient;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,5 +34,30 @@ public class PatientSearchTest extends BaseTest {
             assertThat(found).hasSize(1);}));
         softly.check(() -> StepLogger.log("Проверить соответствие UUID найденного пациента", () -> {
             assertThat(found).extracting(PatientResponse::getUuid).containsExactly(patient.getUuid());}));
+    }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("SRCH-03: поиск по части фамилии без учёта регистра")
+    @WithPatient // ПУ-4: пациент создан через API, в фамилии уникальный суффикс
+    public void patientFoundByPartOfNameIgnoringCase(TestPatient patient) {
+        RequestSpecification spec = RequestSpecs.adminSpec();
+        String familyName = patient.getFamilyName();
+
+        // Варианты запроса: подпись для отчёта → строка поиска.
+        // Поиск идёт с начала слова, поэтому часть фамилии — её первые три символа
+        Map<String, String> queries = new LinkedHashMap<>();
+        queries.put("полная фамилия", familyName);
+        queries.put("первые три символа", familyName.substring(0, 3));
+        queries.put("верхний регистр", familyName.toUpperCase());
+        queries.put("нижний регистр", familyName.toLowerCase());
+
+        // GET /patient?q= для каждого варианта: пациент есть в результатах каждого запроса
+        queries.forEach((label, query) -> {
+            List<PatientResponse> found = PatientSteps.searchByName(spec, query);
+            softly.check(() -> StepLogger.log("Проверить, что пациент находится по запросу «" + query + "» (" + label + ")", () -> {
+                assertThat(found).extracting(PatientResponse::getUuid).contains(patient.getUuid());
+            }));
+        });
     }
 }
