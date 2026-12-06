@@ -19,7 +19,9 @@ public enum ValidationError {
     VALUE_TOO_HIGH("error.value.outOfRange.high"),
     VALUE_TOO_LOW("error.value.outOfRange.low"),
     APPOINTMENT_PATIENT_REQUIRED("Appointment cannot be created without Patient"),
-    APPOINTMENT_SERVICE_REQUIRED("Appointment cannot be created without Service");
+    APPOINTMENT_SERVICE_REQUIRED("Appointment cannot be created without Service"),
+    // Сейчас сервер отдаёт этот текст с ответом 500 (дефект, тест APT-14 отключён)
+    START_DATE_REQUIRED("StartDate is not provided");
 
     private final String message;
 

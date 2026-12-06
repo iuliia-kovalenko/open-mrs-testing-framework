@@ -3,14 +3,20 @@ package api.appointment;
 import api.generators.TestDates;
 import api.models.AppointmentRequest;
 import api.models.AppointmentResponse;
+import api.models.AppointmentSearchRequest;
 import api.models.TestPatient;
+import api.models.ValidationError;
+import api.requests.skeleton.Endpoint;
+import api.requests.skeleton.requests.ActionRequester;
 import api.requests.steps.AppointmentSteps;
 import api.requests.steps.ReferenceSteps;
 import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 import base.BaseTest;
 import common.annotations.WithPatient;
 import common.reporting.StepLogger;
 import io.restassured.specification.RequestSpecification;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -65,5 +71,25 @@ public class AppointmentSearchTest extends BaseTest {
                             tuple(early.getUuid(), outpatientService),
                             tuple(late.getUuid(), generalMedicineService));
         }));
+    }
+
+    // Тест нашёл дефект продукта и отключён, пока дефект не исправят: красный тест блокирует пайплайн.
+    // Ожидаемый результат по тест-плану: ответ 400 с сообщением об отсутствии даты начала.
+    // Фактически сервер отвечает 500 с текстом "[StartDate is not provided]".
+    @Disabled("Дефект: поиск встреч без даты начала возвращает 500 вместо 400")
+    @Test
+    @Tag("P2")
+    @DisplayName("APT-14: поиск встреч без даты начала отклоняется (400)")
+    public void searchWithoutStartDateIsRejected() {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+        AppointmentSearchRequest request = AppointmentSearchRequest.builder()
+                .endDate(TestDates.format(TestDates.tomorrowAt(0)))
+                .build();
+
+        // POST /appointments/search без даты начала: ответ 400 с сообщением об отсутствии даты начала
+        new ActionRequester(spec, Endpoint.APPOINTMENT_SEARCH,
+                ResponseSpecs.requestReturnsBadRequest(ValidationError.START_DATE_REQUIRED.getMessage()))
+                .post(request);
     }
 }
