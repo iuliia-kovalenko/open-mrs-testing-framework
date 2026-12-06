@@ -2,6 +2,7 @@ package ui.visit;
 
 import api.generators.RandomData;
 import api.generators.RandomModelGenerator;
+import api.models.ObsResponse;
 import api.models.TestPatient;
 import api.models.VitalsData;
 import api.requests.steps.EncounterSteps;
@@ -11,12 +12,15 @@ import common.annotations.AdminSession;
 import common.annotations.WithActiveVisit;
 import common.annotations.WithPatient;
 import common.assertions.ObservationsAssert;
+import common.reporting.StepLogger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import ui.BaseUiTest;
 import ui.pages.PatientChartPage;
 import ui.pages.Snackbar;
+
+import java.util.List;
 
 public class VitalsAndVisitNoteTest extends BaseUiTest {
 
@@ -46,10 +50,16 @@ public class VitalsAndVisitNoteTest extends BaseUiTest {
                 .checkVisitNote(note);
 
         // GET /obs?patient={uuid} возвращает введённые значения
-        ObservationsAssert.assertThatObservations(EncounterSteps.getObservations(RequestSpecs.adminSpec(), patient.getUuid()))
-                .hasNumericValue(ReferenceSteps.TEMPERATURE_CONCEPT, vitals.getTemperature())
-                .hasNumericValue(ReferenceSteps.WEIGHT_CONCEPT, vitals.getWeight())
-                .hasNumericValue(ReferenceSteps.HEIGHT_CONCEPT, vitals.getHeight())
-                .hasTextValue(ReferenceSteps.ENCOUNTER_NOTE_CONCEPT, note);
+        List<ObsResponse> observations = EncounterSteps.getObservations(RequestSpecs.adminSpec(), patient.getUuid());
+        softly.check(() -> StepLogger.log("Проверить через API сохранённые показатели", () -> {
+            ObservationsAssert.assertThatObservations(observations)
+                    .hasNumericValue(ReferenceSteps.TEMPERATURE_CONCEPT, vitals.getTemperature())
+                    .hasNumericValue(ReferenceSteps.WEIGHT_CONCEPT, vitals.getWeight())
+                    .hasNumericValue(ReferenceSteps.HEIGHT_CONCEPT, vitals.getHeight());
+        }));
+        softly.check(() -> StepLogger.log("Проверить через API сохранённую заметку визита", () -> {
+            ObservationsAssert.assertThatObservations(observations)
+                    .hasTextValue(ReferenceSteps.ENCOUNTER_NOTE_CONCEPT, note);
+        }));
     }
 }

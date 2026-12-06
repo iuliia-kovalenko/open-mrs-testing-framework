@@ -2,6 +2,7 @@ package ui.pages;
 
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
+import common.reporting.StepLogger;
 import ui.elements.VisitNoteForm;
 import ui.elements.VitalsForm;
 
@@ -32,27 +33,41 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
         return "/patient/" + patientUuid + "/chart/patient-summary";
     }
 
+    @Override
+    protected String pageName() {
+        return "карту пациента";
+    }
+
     public PatientChartPage recordVitals(double temperature, double weight, double height) {
-        buttons.findBy(exactText("Record vitals")).click();
-        new VitalsForm($("input[id$='-weight']").closest("form"))
-                .save(format(temperature), format(weight), format(height));
+        StepLogger.log("Ввести и сохранить показатели: температура " + format(temperature)
+                + ", вес " + format(weight) + ", рост " + format(height), () -> {
+            buttons.findBy(exactText("Record vitals")).click();
+            new VitalsForm($("input[id$='-weight']").closest("form"))
+                    .save(format(temperature), format(weight), format(height));
+        });
         return this;
     }
 
     // Последние показатели — первая строка таблиц Vitals и Biometrics
     public PatientChartPage checkVitals(double temperature) {
-        vitalsWidget.$("tbody tr").shouldHave(text(format(temperature)));
+        StepLogger.log("Проверить температуру " + format(temperature) + " в блоке Vitals", () -> {
+            vitalsWidget.$("tbody tr").shouldHave(text(format(temperature)));
+        });
         return this;
     }
 
     public PatientChartPage checkBiometrics(double weight, double height) {
-        biometricsWidget.$("tbody tr").shouldHave(text(format(weight)), text(format(height)));
+        StepLogger.log("Проверить вес " + format(weight) + " и рост " + format(height) + " в блоке Biometrics", () -> {
+            biometricsWidget.$("tbody tr").shouldHave(text(format(weight)), text(format(height)));
+        });
         return this;
     }
 
     public PatientChartPage addVisitNote(String diagnosis, String note) {
-        visitNoteButton.click();
-        new VisitNoteForm($("#additionalNote").closest("form")).save(diagnosis, note);
+        StepLogger.log("Добавить заметку визита «" + note + "» с диагнозом " + diagnosis, () -> {
+            visitNoteButton.click();
+            new VisitNoteForm($("#additionalNote").closest("form")).save(diagnosis, note);
+        });
         return this;
     }
 

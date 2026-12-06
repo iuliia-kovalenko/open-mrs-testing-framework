@@ -1,6 +1,7 @@
 package ui.pages;
 
 import com.codeborne.selenide.ElementsCollection;
+import common.reporting.StepLogger;
 
 import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.text;
@@ -27,11 +28,18 @@ public class PatientVisitsPage extends BasePage<PatientVisitsPage> {
         return "/patient/" + patientUuid + "/chart/visits";
     }
 
+    @Override
+    protected String pageName() {
+        return "вкладку Visits карты пациента";
+    }
+
     // Заметка видна в раскрытом визите на вкладке Notes
     public PatientVisitsPage checkVisitNote(String note) {
-        visitRows.first().$("button[aria-label='Expand current row']").click();
-        tabs.findBy(exactText("Notes")).click();
-        notes.findBy(text(note)).shouldBe(visible);
+        StepLogger.log("Проверить заметку «" + note + "» в последнем визите", () -> {
+            visitRows.first().$("button[aria-label='Expand current row']").click();
+            tabs.findBy(exactText("Notes")).click();
+            notes.findBy(text(note)).shouldBe(visible);
+        });
         return this;
     }
 }

@@ -1,7 +1,9 @@
 package ui.pages;
 
+import api.models.AppointmentStatus;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
+import common.reporting.StepLogger;
 import ui.elements.AppointmentRowElement;
 import ui.elements.StartVisitForm;
 
@@ -22,15 +24,24 @@ public class AppointmentsPage extends BasePage<AppointmentsPage> {
         return "/home/appointments";
     }
 
+    @Override
+    protected String pageName() {
+        return "список встреч на сегодня";
+    }
+
     // Отметка о приходе: «Check In» в строке встречи, затем визит Facility Visit в панели «Start a visit»
     public AppointmentsPage checkIn(String patientName) {
-        appointmentOf(patientName).checkIn();
-        new StartVisitForm($$("form").findBy(text("Visit Type"))).startVisit(FACILITY_VISIT);
+        StepLogger.log("Отметить приход пациента " + patientName + " и начать визит " + FACILITY_VISIT, () -> {
+            appointmentOf(patientName).checkIn();
+            new StartVisitForm($$("form").findBy(text("Visit Type"))).startVisit(FACILITY_VISIT);
+        });
         return this;
     }
 
-    public AppointmentsPage checkAppointmentStatus(String patientName, String status) {
-        appointmentOf(patientName).shouldHaveStatus(status);
+    public AppointmentsPage checkAppointmentStatus(String patientName, AppointmentStatus status) {
+        StepLogger.log("Проверить статус встречи пациента " + patientName + " в списке: " + status.getLabel(), () -> {
+            appointmentOf(patientName).shouldHaveStatus(status);
+        });
         return this;
     }
 

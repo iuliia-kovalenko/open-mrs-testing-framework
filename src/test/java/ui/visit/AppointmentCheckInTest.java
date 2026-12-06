@@ -3,6 +3,7 @@ package ui.visit;
 import api.models.AppointmentResponse;
 import api.models.AppointmentStatus;
 import api.models.TestPatient;
+import api.models.VisitResponse;
 import api.requests.steps.AppointmentSteps;
 import api.requests.steps.VisitSteps;
 import api.specs.RequestSpecs;
@@ -10,6 +11,7 @@ import common.annotations.AdminSession;
 import common.annotations.WithAppointment;
 import common.annotations.WithPatient;
 import common.assertions.AppointmentAssert;
+import common.reporting.StepLogger;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -17,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import ui.BaseUiTest;
 import ui.pages.AppointmentsPage;
 import ui.pages.Snackbar;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,16 +40,19 @@ public class AppointmentCheckInTest extends BaseUiTest {
                 .open()
                 .checkIn(patientName)
                 .checkSnackbar(Snackbar.CHECKED_IN)
-                .checkAppointmentStatus(patientName, "Checked in");
+                .checkAppointmentStatus(patientName, AppointmentStatus.CHECKED_IN);
 
         // Статус встречи CheckedIn; визит при отметке о приходе открывает интерфейс (R12)
         RequestSpecification adminSpec = RequestSpecs.adminSpec();
 
-        AppointmentAssert.assertThatAppointment(AppointmentSteps.getAppointment(adminSpec, appointment.getUuid()))
-                .hasStatus(AppointmentStatus.CHECKED_IN);
+        AppointmentResponse savedAppointment = AppointmentSteps.getAppointment(adminSpec, appointment.getUuid());
+        softly.check(() -> StepLogger.log("Проверить через API статус встречи CheckedIn", () -> {
+            AppointmentAssert.assertThatAppointment(savedAppointment).hasStatus(AppointmentStatus.CHECKED_IN);
+        }));
 
-        assertThat(VisitSteps.getActiveVisits(adminSpec, patient.getUuid()))
-                .as("Активные визиты пациента")
-                .hasSize(1);
+        List<VisitResponse> activeVisits = VisitSteps.getActiveVisits(adminSpec, patient.getUuid());
+        softly.check(() -> StepLogger.log("Проверить через API, что у пациента открыт визит", () -> {
+            assertThat(activeVisits).as("Активные визиты пациента").hasSize(1);
+        }));
     }
 }
