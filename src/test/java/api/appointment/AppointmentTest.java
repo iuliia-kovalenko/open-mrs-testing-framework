@@ -158,4 +158,23 @@ public class AppointmentTest extends BaseTest {
                     .containsExactlyInAnyOrder(appointment.getUuid(), second.getUuid());
         }));
     }
+
+    @Test
+    @Tag("P2")
+    @DisplayName("APT-12: встреча на прошедшее время создаётся и есть в расписании")
+    @WithPatient // ПУ-4: пациент создан через API
+    public void appointmentInPastIsCreated(TestPatient patient) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Шаг 1. POST /appointment со временем начала на 2 часа раньше текущего: ответ 200 (R9)
+        ZonedDateTime start = TestDates.now().minusHours(2).withNano(0);
+        AppointmentResponse created = AppointmentSteps.createAppointment(spec, patient, start);
+
+        // Шаг 2. Поиск встреч на дату встречи. Обычно это текущая дата, а с 00:00 до 02:00 UTC — вчерашняя
+        List<AppointmentResponse> found = AppointmentSteps.searchByDate(spec, patient.getUuid(), start);
+        softly.check(() -> StepLogger.log("Проверить, что встреча есть в расписании", () -> {
+            assertThat(found).extracting(AppointmentResponse::getUuid).contains(created.getUuid());
+        }));
+    }
 }
