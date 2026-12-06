@@ -1,5 +1,7 @@
 package api.appointment;
 
+import api.db.DbClient;
+import api.db.DbQueries;
 import api.generators.RandomData;
 import api.generators.TestDates;
 import api.models.AppointmentRequest;
@@ -9,6 +11,7 @@ import api.models.ValidationError;
 import api.requests.skeleton.Endpoint;
 import api.requests.skeleton.requests.ActionRequester;
 import api.requests.steps.AppointmentSteps;
+import api.requests.steps.PatientSteps;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 import base.BaseTest;
@@ -83,6 +86,41 @@ public class AppointmentValidationTest extends BaseTest {
                 .post(request);
 
         checkAppointmentNotCreated(spec, request, start);
+    }
+
+    // Ожидаемый результат по тест-плану: ответ 400, сообщение о пациенте без текста исключения Java,
+    // встреча не создана. Фактически сервер сохраняет встречу, а в ответе 400 отдаёт текст исключения:
+    // "Cannot invoke "org.openmrs.PatientIdentifier.getIdentifier()" because the return value
+    // of "org.openmrs.Patient.getPatientIdentifier()" is null".
+    @Disabled("Дефект: встреча для удалённого пациента создаётся, а ответ 400 содержит текст исключения Java")
+    @Test
+    @Tag("P2")
+    @DisplayName("APT-13: запись удалённого пациента отклоняется с понятным сообщением (400)")
+    @WithPatient // ПУ-4: пациент создан через API
+    public void appointmentForDeletedPatientIsRejected(TestPatient patient) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+        ZonedDateTime start = TestDates.tomorrowAt(10);
+
+        // Предусловие: пациент удалён (DELETE /patient/{uuid})
+        PatientSteps.deletePatient(spec, patient.getUuid());
+
+        // POST /appointment для удалённого пациента: ответ 400. Поле error.detail по тест-плану не проверяется
+        AppointmentRequest request = createMarkedRequest(patient, start);
+        String message = new ActionRequester(spec, Endpoint.APPOINTMENT, ResponseSpecs.requestReturnsBadRequest())
+                .post(request)
+                .extract()
+                .path("error.message");
+
+        softly.check(() -> StepLogger.log("Проверить, что сообщение говорит о пациенте и не содержит текста исключения Java", () -> {
+            assertThat(message)
+                    .containsIgnoringCase("patient")
+                    .doesNotContain("org.openmrs.", "java.", "Exception");
+        }));
+        // Поиск встреч не показывает встречи удалённого пациента, поэтому проверяем по базе (ПУ-9)
+        softly.check(() -> StepLogger.log("Проверить по базе, что встреча не создана", () -> {
+            assertThat(DbClient.countRows(DbQueries.APPOINTMENTS_OF_PATIENT, patient.getUuid())).isZero();
+        }));
     }
 
     // Запрос встречи с уникальным комментарием: по нему проверка находит встречу, если сервер её всё-таки создал

@@ -7,6 +7,7 @@ import io.restassured.specification.RequestSpecification;
 import api.models.*;
 import common.reporting.StepLogger;
 import api.requests.skeleton.Endpoint;
+import api.requests.skeleton.requests.CrudRequester;
 import api.requests.skeleton.requests.ValidatedActionRequester;
 import api.requests.skeleton.requests.ValidatedCrudRequester;
 import api.requests.skeleton.requests.ValidatedSearchRequester;
@@ -97,6 +98,14 @@ public class PatientSteps {
                 name.getFamilyName(),
                 request.getPerson().getGender(),
                 request.getPerson().getBirthdate());
+    }
+
+    // Удаление пациента: DELETE /patient/{uuid}. OpenMRS не стирает запись, а помечает её удалённой (voided).
+    // Пациент остаётся в списке на очистку: после теста его сотрёт purge
+    public static void deletePatient(RequestSpecification spec, String uuid) {
+        StepLogger.log("Удалить пациента",
+                () -> new CrudRequester(spec, Endpoint.PATIENT, ResponseSpecs.requestReturnsNoContent())
+                        .delete(uuid));
     }
 
     // Получение пациента по UUID

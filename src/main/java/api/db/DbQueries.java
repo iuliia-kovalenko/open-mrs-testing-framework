@@ -1,6 +1,6 @@
 package api.db;
 
-// SQL-запросы E2E-02 (раздел А.6 тест-плана).
+// SQL-запросы для проверок по базе: E2E-02 (раздел А.6 тест-плана) и APT-13.
 // voided = 0 — только действующие записи: OpenMRS не удаляет строки, а помечает их voided = 1.
 public class DbQueries {
 
@@ -32,4 +32,10 @@ public class DbQueries {
 
     public static final String APPOINTMENT =
             "SELECT status FROM patient_appointment WHERE uuid = ? AND voided = 0";
+
+    // Встречи пациента по uuid пациента
+    public static final String APPOINTMENTS_OF_PATIENT =
+            "SELECT pa.patient_appointment_id FROM patient_appointment pa "
+                    + "JOIN person p ON p.person_id = pa.patient_id "
+                    + "WHERE p.uuid = ? AND pa.voided = 0";
 }
