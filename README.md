@@ -10,7 +10,7 @@ Java 21, Maven, JUnit 5, RestAssured, Selenide, Selenoid, Lombok, AssertJ, Allur
 
 Готово: каркас фреймворка и все 11 API-кейсов приоритета P0 — AUTH-02, PAT-02, PAT-03, SRCH-02, APT-02, APT-03, VIS-02, VIS-03, VIS-05, VIS-06, E2E-02.
 UI-кейсы P0: VIS-01, VIS-04.
-API-кейсы P1/P2: PAT-05, PAT-06, PAT-07, PAT-08, PAT-09, PAT-15, PAT-16 (данные пациента: примерный возраст, необязательные поля, необычные символы в имени, тёзки, смена фамилии), PAT-10, PAT-11, PAT-12, PAT-13, PAT-14 (проверки данных при регистрации пациента), SRCH-03, SRCH-04, SRCH-05 (поиск пациента), VIS-07, VIS-08, VIS-09, VIS-10 (проверки показателей, визитов и статусов встреч), APT-04, APT-05, APT-06, APT-07, APT-08, APT-09, APT-12, APT-13, APT-14, APT-15 (встречи).
+API-кейсы P1/P2: AUTH-03, AUTH-04, AUTH-05, AUTH-06 (вход и доступ без сессии), PAT-05, PAT-06, PAT-07, PAT-08, PAT-09, PAT-15, PAT-16, PAT-17 (данные пациента: примерный возраст, необязательные поля, необычные символы в имени, тёзки, смена фамилии, удаление), PAT-10, PAT-11, PAT-12, PAT-13, PAT-14 (проверки данных при регистрации пациента), SRCH-03, SRCH-04, SRCH-05 (поиск пациента), VIS-07, VIS-08, VIS-09, VIS-10 (проверки показателей, визитов и статусов встреч), APT-04, APT-05, APT-06, APT-07, APT-08, APT-09, APT-12, APT-13, APT-14, APT-15 (встречи).
 
 Тесты, которые нашли дефекты продукта, отключены через `@Disabled`. После исправления дефекта аннотацию нужно снять:
 - VIS-10: смена статуса встречи Cancelled → Completed возвращает 500 вместо 400;
@@ -22,10 +22,10 @@ API-кейсы P1/P2: PAT-05, PAT-06, PAT-07, PAT-08, PAT-09, PAT-15, PAT-16 (д
 
 - Тест вызывает Steps, Steps передают запрос Requester-у, Requester отправляет его в OpenMRS по `Endpoint` и спецификациям (схема ниже).
 - Тестовые данные случайные (`RandomModelGenerator`), UUID справочников запрашиваются у сервера.
-- Предусловия задаются аннотациями над тестом (`@WithPatient`, `@WithActiveVisit`, `@WithAppointment`): данные создаются через API до теста и приходят в тест параметрами.
+- Предусловия задаются аннотациями над тестом (`@WithPatient`, `@WithActiveVisit`, `@WithAppointment`, `@WithUser`): данные создаются через API до теста и приходят в тест параметрами.
 - Проверки — AssertJ `SoftAssertions` с шагами Allure; запрос и ответ сравниваются по правилам из `model-comparison.properties`.
 - В UI-тестах каждый метод Page Object — шаг Allure с понятным названием; действия и проверки Selenide (`allure-selenide`) вложены в него, при падении шага прикладывается скриншот.
-- После каждого теста созданные данные удаляются полностью: визиты, приёмы, показатели и встречи — SQL-запросами, сам пациент — через API с `purge=true`.
+- После каждого теста созданные данные удаляются полностью: визиты, приёмы, показатели и встречи — SQL-запросами, сам пациент — через API с `purge=true`. Учётные записи, созданные тестом, удаляются через API с `purge=true` вместе с их персоной.
 - Сквозной сценарий E2E-02 дополнительно проверяет записи в базе через JDBC.
 - Приоритет кейса задаётся тегом `@Tag("P0")`; профиль `smoke` запускает кейсы P0.
 
@@ -88,11 +88,11 @@ open-mrs-testing-framework
 │   │   │   │   │   └── steps/     # Steps: данные, предусловия, чтение
 │   │   │   │   └── specs/         # RequestSpecs, ResponseSpecs
 │   │   │   ├── common/            # общее для API- и UI-тестов
-│   │   │   │   ├── annotations/   # @WithPatient, @WithActiveVisit, @WithAppointment, @AdminSession, @Browsers
+│   │   │   │   ├── annotations/   # @WithPatient, @WithActiveVisit, @WithAppointment, @WithUser, @AdminSession, @Browsers
 │   │   │   │   ├── assertions/    # AppointmentAssert, ObservationsAssert: проверки данных из API
 │   │   │   │   ├── extensions/    # готовят данные, вход в UI и пропуск по браузеру
 │   │   │   │   ├── reporting/     # шаги Allure
-│   │   │   │   └── storage/       # созданные пациенты для очистки
+│   │   │   │   └── storage/       # созданные пациенты и учётные записи для очистки
 │   │   │   └── ui/
 │   │   │       ├── elements/      # BaseElement и элементы страниц
 │   │   │       └── pages/         # BasePage и Page Object
