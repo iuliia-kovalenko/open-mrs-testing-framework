@@ -1,7 +1,6 @@
 package api.requests.steps;
 
 import api.generators.TestDates;
-import io.restassured.common.mapper.TypeRef;
 import io.restassured.specification.RequestSpecification;
 import api.models.*;
 import common.reporting.StepLogger;
@@ -210,16 +209,12 @@ public class AppointmentSteps {
                         start.plusDays(days).minusSeconds(1)));
     }
 
-    // Конфликты новой встречи: тип конфликта → встречи, с которыми она пересекается (ответ 200).
+    // Конфликты новой встречи: встречи, с которыми она пересекается, по типу конфликта (ответ 200).
     // Сервер только предупреждает о конфликте и сохранить встречу не мешает (правило R8)
-    public static Map<AppointmentConflictType, List<AppointmentResponse>> getConflicts(
-            RequestSpecification spec, AppointmentRequest request) {
-
-        return new ActionRequester(spec, Endpoint.APPOINTMENT_CONFLICTS, ResponseSpecs.requestReturnsOk())
-                .post(request)
-                .extract()
-                .as(new TypeRef<>() {
-                });
+    public static AppointmentConflictsResponse getConflicts(RequestSpecification spec, AppointmentRequest request) {
+        return new ValidatedActionRequester<AppointmentConflictsResponse>(spec, Endpoint.APPOINTMENT_CONFLICTS,
+                ResponseSpecs.requestReturnsOk())
+                .post(request);
     }
 
     // Если конфликтов нет, сервер отвечает 204 без тела — это и проверяет спецификация

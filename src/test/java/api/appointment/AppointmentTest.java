@@ -3,7 +3,7 @@ package api.appointment;
 import base.BaseTest;
 import api.generators.TestDates;
 import io.restassured.specification.RequestSpecification;
-import api.models.AppointmentConflictType;
+import api.models.AppointmentConflictsResponse;
 import api.models.AppointmentRequest;
 import api.models.AppointmentResponse;
 import api.models.AppointmentStatus;
@@ -25,7 +25,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -146,12 +145,14 @@ public class AppointmentTest extends BaseTest {
         AppointmentRequest request = AppointmentSteps.createAppointmentRequest(patient, start);
 
         // Шаг 1. POST /appointments/conflicts: конфликт PATIENT_DOUBLE_BOOKING с существующей встречей
-        Map<AppointmentConflictType, List<AppointmentResponse>> conflicts = AppointmentSteps.getConflicts(spec, request);
+        AppointmentConflictsResponse conflicts = AppointmentSteps.getConflicts(spec, request);
         softly.check(() -> StepLogger.log("Проверить конфликт PATIENT_DOUBLE_BOOKING с существующей встречей", () -> {
-            assertThat(conflicts).containsOnlyKeys(AppointmentConflictType.PATIENT_DOUBLE_BOOKING);
-            assertThat(conflicts.get(AppointmentConflictType.PATIENT_DOUBLE_BOOKING))
+            assertThat(conflicts.getPatientDoubleBooking())
                     .extracting(AppointmentResponse::getUuid)
                     .containsExactly(appointment.getUuid());
+        }));
+        softly.check(() -> StepLogger.log("Проверить, что других конфликтов нет", () -> {
+            assertThat(conflicts.getServiceUnavailable()).isNullOrEmpty();
         }));
 
         // Шаг 2. POST /appointment на то же время: ответ 200, вторая встреча создана (R8)
