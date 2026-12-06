@@ -3,6 +3,7 @@ package api.appointment;
 import base.BaseTest;
 import api.generators.TestDates;
 import io.restassured.specification.RequestSpecification;
+import api.models.AppointmentConflictType;
 import api.models.AppointmentRequest;
 import api.models.AppointmentResponse;
 import api.models.AppointmentStatus;
@@ -24,6 +25,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -123,6 +125,37 @@ public class AppointmentTest extends BaseTest {
         }));
         softly.check(() -> StepLogger.log("Проверить, что встречи нет среди встреч в статусе Scheduled", () -> {
             assertThat(scheduled).extracting(AppointmentResponse::getUuid).doesNotContain(appointment.getUuid());
+        }));
+    }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("APT-09: двойная запись — сервер предупреждает о конфликте PATIENT_DOUBLE_BOOKING, но вторую встречу создаёт")
+    @WithPatient     // ПУ-4: пациент создан через API
+    @WithAppointment // ПУ-5: для пациента создана встреча на завтра в 10:00
+    public void doubleBookingIsWarnedButAllowed(TestPatient patient, AppointmentResponse appointment) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Запрос на то же время, что у существующей встречи
+        ZonedDateTime start = TestDates.fromEpochMillis(appointment.getStartDateTime());
+        AppointmentRequest request = AppointmentSteps.createAppointmentRequest(patient, start);
+
+        // Шаг 1. POST /appointments/conflicts: конфликт PATIENT_DOUBLE_BOOKING с существующей встречей
+        Map<AppointmentConflictType, List<AppointmentResponse>> conflicts = AppointmentSteps.getConflicts(spec, request);
+        softly.check(() -> StepLogger.log("Проверить конфликт PATIENT_DOUBLE_BOOKING с существующей встречей", () -> {
+            assertThat(conflicts).containsOnlyKeys(AppointmentConflictType.PATIENT_DOUBLE_BOOKING);
+            assertThat(conflicts.get(AppointmentConflictType.PATIENT_DOUBLE_BOOKING))
+                    .extracting(AppointmentResponse::getUuid)
+                    .containsExactly(appointment.getUuid());
+        }));
+
+        // Шаг 2. POST /appointment на то же время: ответ 200, вторая встреча создана (R8)
+        AppointmentResponse second = AppointmentSteps.createAppointment(spec, request);
+        List<AppointmentResponse> found = AppointmentSteps.searchByDate(spec, patient.getUuid(), start);
+        softly.check(() -> StepLogger.log("Проверить, что у пациента две встречи на это время", () -> {
+            assertThat(found).extracting(AppointmentResponse::getUuid)
+                    .containsExactlyInAnyOrder(appointment.getUuid(), second.getUuid());
         }));
     }
 }
