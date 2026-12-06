@@ -32,4 +32,9 @@ public class RandomData {
         return RandomStringUtils.insecure().nextAlphabetic(1).toUpperCase()
                 + RandomStringUtils.insecure().nextAlphabetic(length - 1).toLowerCase();
     }
+
+    // Телефон в международном формате: + и 11 цифр. Сервер формат не проверяет
+    public static String getPhoneNumber() {
+        return "+" + RandomStringUtils.insecure().nextNumeric(11);
+    }
 }

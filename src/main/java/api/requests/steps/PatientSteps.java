@@ -64,6 +64,14 @@ public class PatientSteps {
         return createPatientRequest(generateOpenMrsId(spec));
     }
 
+    // Телефон пациента: атрибут типа «Telephone Number»
+    public static PersonAttributeRequest createPhoneAttribute(String phoneNumber) {
+        return PersonAttributeRequest.builder()
+                .attributeType(ReferenceSteps.getTelephoneAttributeTypeUuid())
+                .value(phoneNumber)
+                .build();
+    }
+
     // ПУ-4: создание пациента со случайными данными
     public static TestPatient createPatient(RequestSpecification spec) {
         return createPatient(spec, createPatientRequest(spec));

@@ -1,5 +1,7 @@
 package api.patient;
 
+import api.generators.RandomData;
+import api.generators.RandomModelGenerator;
 import api.generators.TestDates;
 import base.BaseTest;
 import io.restassured.specification.RequestSpecification;
@@ -8,11 +10,18 @@ import api.models.comparison.ModelAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import common.reporting.StepLogger;
 import api.requests.steps.PatientSteps;
 import api.specs.RequestSpecs;
 
+import java.util.List;
+import java.util.stream.Stream;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 public class PatientTest extends BaseTest {
 
@@ -89,6 +98,63 @@ public class PatientTest extends BaseTest {
         }));
         softly.check(() -> StepLogger.log("Проверить, что возраст пациента " + ESTIMATED_YEARS + " лет", () -> {
             assertThat(saved.getAge()).isEqualTo(ESTIMATED_YEARS);
+        }));
+    }
+
+    private static final int MIDDLE_NAME_LENGTH = 8;
+
+    // Попарная таблица необязательных полей для PAT-06: адрес, телефон, второе имя.
+    // Четыре строки покрывают все пары значений «есть / нет» трёх полей; первая строка — полный набор
+    static Stream<Arguments> optionalFieldCombinations() {
+        return Stream.of(
+                Arguments.of("адрес, телефон и второе имя", true, true, true),
+                Arguments.of("только адрес", true, false, false),
+                Arguments.of("только телефон", false, true, false),
+                Arguments.of("только второе имя", false, false, true));
+    }
+
+    @ParameterizedTest(name = "PAT-06: сохраняются необязательные поля: {0}")
+    @MethodSource("optionalFieldCombinations")
+    @Tag("P1")
+    public void optionalFieldsAreSaved(String label, boolean withAddress, boolean withPhone, boolean withMiddleName) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        // Необязательные поля — по строке попарной таблицы; поле, которого в строке нет, отправляется пустым
+        List<PersonAddress> addresses = withAddress
+                ? List.of(RandomModelGenerator.generate(PersonAddress.class))
+                : List.of();
+        List<PersonAttributeRequest> phones = withPhone
+                ? List.of(PatientSteps.createPhoneAttribute(RandomData.getPhoneNumber()))
+                : List.of();
+        String middleName = withMiddleName ? RandomData.getName(MIDDLE_NAME_LENGTH) : null;
+
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        request.getPerson().setAddresses(addresses);
+        request.getPerson().setAttributes(phones);
+        PersonNameRequest name = request.getPerson().getNames().get(0);
+        name.setMiddleName(middleName);
+
+        // Шаг 1. POST /patient: ответ 201
+        TestPatient patient = PatientSteps.createPatient(spec, request);
+
+        // Шаг 2. GET /patient/{uuid}?v=full: адрес, телефон и имена совпадают с отправленными
+        PersonResponse saved = PatientSteps.getPatient(spec, patient.getUuid()).getPerson();
+        softly.check(() -> StepLogger.log("Проверить адрес пациента", () -> {
+            assertThat(saved.getAddresses()).containsExactlyElementsOf(addresses);
+        }));
+        softly.check(() -> StepLogger.log("Проверить телефон пациента: тип атрибута и номер", () -> {
+            assertThat(saved.getAttributes())
+                    .extracting(attribute -> attribute.getAttributeType().getUuid(), PersonAttributeResponse::getValue)
+                    .containsExactlyElementsOf(phones.stream()
+                            .map(phone -> tuple(phone.getAttributeType(), phone.getValue()))
+                            .toList());
+        }));
+        softly.check(() -> StepLogger.log("Проверить имя, второе имя и фамилию пациента", () -> {
+            assertThat(saved.getPreferredName())
+                    .extracting(PersonNameResponse::getGivenName, PersonNameResponse::getMiddleName,
+                            PersonNameResponse::getFamilyName)
+                    .containsExactly(name.getGivenName(), middleName, name.getFamilyName());
         }));
     }
 }
