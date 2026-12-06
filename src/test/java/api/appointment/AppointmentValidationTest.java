@@ -1,0 +1,76 @@
+package api.appointment;
+
+import api.generators.RandomData;
+import api.generators.TestDates;
+import api.models.AppointmentRequest;
+import api.models.AppointmentResponse;
+import api.models.TestPatient;
+import api.models.ValidationError;
+import api.requests.skeleton.Endpoint;
+import api.requests.skeleton.requests.ActionRequester;
+import api.requests.steps.AppointmentSteps;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
+import base.BaseTest;
+import common.annotations.WithPatient;
+import common.reporting.StepLogger;
+import io.restassured.specification.RequestSpecification;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// Проверки данных встречи: POST /appointment.
+// Запрос с ожидаемой ошибкой отправляется сырым ActionRequester-ом с ошибкой в ResponseSpecs.
+public class AppointmentValidationTest extends BaseTest {
+
+    // Обязательные поля встречи: подпись для отчёта, как убрать поле из запроса, ожидаемая ошибка
+    static Stream<Arguments> requiredFields() {
+        return Stream.of(
+                Arguments.of("пациента", (Consumer<AppointmentRequest>) request -> request.setPatientUuid(null),
+                        ValidationError.APPOINTMENT_PATIENT_REQUIRED),
+                Arguments.of("сервиса", (Consumer<AppointmentRequest>) request -> request.setServiceUuid(null),
+                        ValidationError.APPOINTMENT_SERVICE_REQUIRED));
+    }
+
+    @ParameterizedTest(name = "APT-07: встреча без {0} отклоняется (400)")
+    @MethodSource("requiredFields")
+    @Tag("P1")
+    @WithPatient // ПУ-4: пациент создан через API
+    public void appointmentWithoutRequiredFieldIsRejected(String label, Consumer<AppointmentRequest> removeField,
+                                                          ValidationError error, TestPatient patient) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+        ZonedDateTime start = TestDates.tomorrowAt(10);
+        AppointmentRequest request = createMarkedRequest(patient, start);
+        removeField.accept(request);
+
+        // POST /appointment без поля: ответ 400 с сообщением об отсутствующем поле
+        new ActionRequester(spec, Endpoint.APPOINTMENT, ResponseSpecs.requestReturnsBadRequest(error.getMessage()))
+                .post(request);
+
+        checkAppointmentNotCreated(spec, request, start);
+    }
+
+    // Запрос встречи с уникальным комментарием: по нему проверка находит встречу, если сервер её всё-таки создал
+    private AppointmentRequest createMarkedRequest(TestPatient patient, ZonedDateTime start) {
+        AppointmentRequest request = AppointmentSteps.createAppointmentRequest(patient, start);
+        request.setComments("autotest " + RandomData.getUniqueSuffix());
+        return request;
+    }
+
+    // Ищем среди встреч всех пациентов на дату запроса: у запроса без пациента искать по пациенту нельзя
+    private void checkAppointmentNotCreated(RequestSpecification spec, AppointmentRequest request, ZonedDateTime day) {
+        List<AppointmentResponse> found = AppointmentSteps.searchAllByDate(spec, day);
+        softly.check(() -> StepLogger.log("Проверить, что встреча не создана", () -> {
+            assertThat(found).extracting(AppointmentResponse::getComments).doesNotContain(request.getComments());
+        }));
+    }
+}

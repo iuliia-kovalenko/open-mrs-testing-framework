@@ -3,7 +3,7 @@ package api.models;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-// Тексты ошибок валидации OpenMRS из ответа 400 (error.fieldErrors и error.globalErrors).
+// Тексты ошибок валидации OpenMRS из ответа 400 (error.fieldErrors, error.globalErrors, error.message).
 // Тексты взяты из ответов стенда: сервер отдаёт их на английском.
 @Getter
 @AllArgsConstructor
@@ -17,7 +17,9 @@ public enum ValidationError {
     VISIT_OVERLAPS("This visit overlaps with another visit of the same patient."),
     // Для показателей вне допустимого диапазона сервер вместо текста отдаёт ключ сообщения
     VALUE_TOO_HIGH("error.value.outOfRange.high"),
-    VALUE_TOO_LOW("error.value.outOfRange.low");
+    VALUE_TOO_LOW("error.value.outOfRange.low"),
+    APPOINTMENT_PATIENT_REQUIRED("Appointment cannot be created without Patient"),
+    APPOINTMENT_SERVICE_REQUIRED("Appointment cannot be created without Service");
 
     private final String message;
 

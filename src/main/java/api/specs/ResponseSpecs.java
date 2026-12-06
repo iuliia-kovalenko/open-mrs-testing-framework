@@ -43,11 +43,12 @@ public class ResponseSpecs {
                 .build();
     }
 
-    // 400 с текстом ошибки в error.message
+    // 400 с текстом ошибки в error.message. Проверяем вхождение, а не равенство:
+    // модуль встреч повторяет текст в квадратных скобках — "Text [Text]"
     public static ResponseSpecification requestReturnsBadRequest(String errorMessage) {
         return defaultResponseBuilder()
                 .expectStatusCode(HttpStatus.SC_BAD_REQUEST)
-                .expectBody("error.message", Matchers.equalTo(errorMessage))
+                .expectBody("error.message", Matchers.containsString(errorMessage))
                 .build();
     }
 
