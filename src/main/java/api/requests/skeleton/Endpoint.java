@@ -16,6 +16,7 @@ public enum Endpoint {
     VISIT_TYPE("/visittype", BaseModel.class, RefResponse.class),
     ENCOUNTER_TYPE("/encountertype", BaseModel.class, RefResponse.class),
     APPOINTMENT_SERVICE("/appointmentService/all/default", BaseModel.class, AppointmentService.class),
+    CONCEPT_REFERENCE_RANGE("/conceptreferencerange", BaseModel.class, ReferenceRangeResponse.class),
 
     // Пациент
     PATIENT("/patient", CreatePatientRequest.class, PatientResponse.class),
