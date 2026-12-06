@@ -68,6 +68,37 @@ public class AppointmentSteps {
                         .post(request));
     }
 
+    // Запрос еженедельных встреч: первая — в start, всего count встреч в тот же день недели и в то же время
+    public static RecurringAppointmentRequest createWeeklyAppointmentsRequest(
+            TestPatient patient, ZonedDateTime start, int count) {
+
+        return RecurringAppointmentRequest.builder()
+                .appointmentRequest(createAppointmentRequest(patient, start))
+                .recurringPattern(RecurringPattern.builder()
+                        .type("WEEK")
+                        .period(1)
+                        .frequency(count)
+                        .daysOfWeek(List.of(start.getDayOfWeek().name()))
+                        .build())
+                .build();
+    }
+
+    // Создание повторяющихся встреч: сервер сам рассчитывает даты по шаблону и возвращает все встречи
+    public static List<AppointmentResponse> createRecurringAppointments(
+            RequestSpecification spec, RecurringAppointmentRequest request) {
+
+        return StepLogger.log("Создать повторяющиеся записи на приём",
+                () -> Arrays.stream(new ActionRequester(
+                                spec,
+                                Endpoint.RECURRING_APPOINTMENT,
+                                ResponseSpecs.requestReturnsOk())
+                                .post(request)
+                                .extract()
+                                .as(RecurringAppointmentResponse[].class))
+                        .map(RecurringAppointmentResponse::getAppointmentDefaultResponse)
+                        .toList());
+    }
+
     // Изменение встречи (перенос на другое время): тот же POST /appointment, но с UUID встречи в запросе
     public static AppointmentResponse updateAppointment(
             RequestSpecification spec, AppointmentRequest request) {

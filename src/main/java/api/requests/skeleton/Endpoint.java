@@ -27,6 +27,7 @@ public enum Endpoint {
     APPOINTMENT_STATUS_CHANGE("/appointments/{appointmentUuid}/status-change", StatusChangeRequest.class, AppointmentResponse.class),
     APPOINTMENT_SEARCH("/appointments/search", AppointmentSearchRequest.class, AppointmentResponse.class),
     APPOINTMENT_CONFLICTS("/appointments/conflicts", AppointmentRequest.class, BaseModel.class),
+    RECURRING_APPOINTMENT("/recurring-appointments", RecurringAppointmentRequest.class, RecurringAppointmentResponse.class),
 
     // Приём
     VISIT("/visit", CreateVisitRequest.class, VisitResponse.class),

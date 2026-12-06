@@ -26,10 +26,14 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class AppointmentTest extends BaseTest {
+
+    // APT-15: сколько еженедельных встреч создаём
+    private static final int WEEKLY_COUNT = 4;
 
     @Test
     @Tag("P0")
@@ -175,6 +179,32 @@ public class AppointmentTest extends BaseTest {
         List<AppointmentResponse> found = AppointmentSteps.searchByDate(spec, patient.getUuid(), start);
         softly.check(() -> StepLogger.log("Проверить, что встреча есть в расписании", () -> {
             assertThat(found).extracting(AppointmentResponse::getUuid).contains(created.getUuid());
+        }));
+    }
+
+    @Test
+    @Tag("P2")
+    @DisplayName("APT-15: еженедельные встречи (4 раза) создаются на правильные даты")
+    @WithPatient // ПУ-4: пациент создан через API
+    public void weeklyAppointmentsAreCreatedOnCorrectDates(TestPatient patient) {
+        // ПУ-2: запросы от имени admin
+        RequestSpecification spec = RequestSpecs.adminSpec();
+        ZonedDateTime start = TestDates.dayFromTodayAt(7, 10);
+
+        // Шаг 1. POST /recurring-appointments: еженедельно, 4 встречи, ожидаем 200
+        AppointmentSteps.createRecurringAppointments(spec,
+                AppointmentSteps.createWeeklyAppointmentsRequest(patient, start, WEEKLY_COUNT));
+
+        // Шаг 2. Поиск встреч пациента на 4 недели с даты первой встречи
+        List<AppointmentResponse> found = AppointmentSteps.searchByDays(spec, patient.getUuid(), start, WEEKLY_COUNT * 7);
+
+        // Ожидаем 4 встречи через 7 дней в одно и то же время; поиск возвращает их по возрастанию времени начала
+        List<Long> expectedStarts = IntStream.range(0, WEEKLY_COUNT)
+                .mapToObj(week -> start.plusWeeks(week).toInstant().toEpochMilli())
+                .toList();
+        softly.check(() -> StepLogger.log("Проверить 4 встречи с интервалом 7 дней в одно время", () -> {
+            assertThat(found).extracting(AppointmentResponse::getStartDateTime)
+                    .containsExactlyElementsOf(expectedStarts);
         }));
     }
 }
