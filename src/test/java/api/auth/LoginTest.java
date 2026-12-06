@@ -32,7 +32,7 @@ public class LoginTest extends BaseTest {
     @WithUser // ПУ-10: учётная запись без ролей
     public void wrongPasswordDoesNotCreateSession(TestUser user) {
         // Шаг 1. GET /session с неверным паролем: authenticated = false
-        UserSession session = SessionSteps.login(user.getUsername(), wrongPassword(user));
+        UserSession session = SessionSteps.login(user.getUsername(), user.getPassword() + "wrong");
         softly.check(() -> StepLogger.log("Проверить, что вход не выполнен", () -> {
             assertThat(session.getAuthenticated()).isFalse();
         }));
@@ -88,14 +88,10 @@ public class LoginTest extends BaseTest {
         }));
     }
 
-    private static String wrongPassword(TestUser user) {
-        return user.getPassword() + "wrong";
-    }
-
     private static void loginWithWrongPassword(TestUser user, int times) {
         StepLogger.log("Ввести неверный пароль " + times + " раз подряд", () -> {
             for (int i = 0; i < times; i++) {
-                SessionSteps.login(user.getUsername(), wrongPassword(user));
+                SessionSteps.login(user.getUsername(), user.getPassword() + "wrong");
             }
         });
     }
