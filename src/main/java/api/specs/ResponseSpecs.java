@@ -36,6 +36,13 @@ public class ResponseSpecs {
     // Если сервер проверил поля запроса, message — общее "Invalid Submission",
     // а конкретная причина лежит в fieldErrors (по имени поля) или в globalErrors.
 
+    // 400 без проверки текста: когда тест-план задаёт только код ответа
+    public static ResponseSpecification requestReturnsBadRequest() {
+        return defaultResponseBuilder()
+                .expectStatusCode(HttpStatus.SC_BAD_REQUEST)
+                .build();
+    }
+
     // 400 с текстом ошибки в error.message
     public static ResponseSpecification requestReturnsBadRequest(String errorMessage) {
         return defaultResponseBuilder()
