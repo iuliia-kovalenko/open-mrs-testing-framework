@@ -36,6 +36,17 @@ public class EncounterSteps {
                 .build();
     }
 
+    // Отдельный показатель пациента без приёма (POST /obs).
+    // Время — на 5 секунд раньше текущего, по той же причине, что и у приёма
+    public static ObsRequest createObsRequest(String patientUuid, String concept, double value) {
+        return ObsRequest.builder()
+                .person(patientUuid)
+                .concept(concept)
+                .value(value)
+                .obsDatetime(TestDates.format(TestDates.now().minusSeconds(5)))
+                .build();
+    }
+
     public static EncounterResponse recordVitals(RequestSpecification spec, VisitResponse visit, VitalsData vitals) {
         return StepLogger.log("Записать показатели в приёме Vitals",
                 () -> new ValidatedCrudRequester<EncounterResponse>(spec, Endpoint.ENCOUNTER,

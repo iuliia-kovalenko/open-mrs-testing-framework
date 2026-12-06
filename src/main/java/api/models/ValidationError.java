@@ -14,7 +14,10 @@ public enum ValidationError {
     DATE_NONSENSICAL("Nonsensical date, please check."),
     NAME_TOO_LONG("This value exceeds the maximum length of 50 permitted for this field."),
     IDENTIFIER_IN_USE("Identifier %s already in use by another patient"),
-    VISIT_OVERLAPS("This visit overlaps with another visit of the same patient.");
+    VISIT_OVERLAPS("This visit overlaps with another visit of the same patient."),
+    // Для показателей вне допустимого диапазона сервер вместо текста отдаёт ключ сообщения
+    VALUE_TOO_HIGH("error.value.outOfRange.high"),
+    VALUE_TOO_LOW("error.value.outOfRange.low");
 
     private final String message;
 
