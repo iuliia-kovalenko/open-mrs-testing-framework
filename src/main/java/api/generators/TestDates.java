@@ -29,6 +29,11 @@ public class TestDates {
         return now().toLocalDate().minusYears(age).format(DATE);
     }
 
+    // Дата рождения человека, которому завтра исполнится age лет: сегодня ему age лет без одного дня
+    public static String birthdateForAgeMinusOneDay(int age) {
+        return now().toLocalDate().minusYears(age).plusDays(1).format(DATE);
+    }
+
     // Дата без времени через days дней от сегодня (0 — сегодня, отрицательное — в прошлом)
     public static String dateFromToday(int days) {
         return now().toLocalDate().plusDays(days).format(DATE);

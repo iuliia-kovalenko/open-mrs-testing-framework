@@ -97,6 +97,52 @@ public class PatientValidationTest extends BaseTest {
         checkPatientNotCreated(spec, request);
     }
 
+    // Граница возраста по правилу R2: возраст пациента меньше 140 лет
+    private static final int MAX_AGE = 140;
+
+    // Граничные даты рождения, которые сервер принимает: подпись для отчёта и дата
+    static Stream<Arguments> acceptedBirthdates() {
+        return Stream.of(
+                Arguments.of("сегодня", TestDates.dateFromToday(0)),
+                Arguments.of("возраст 140 лет без одного дня", TestDates.birthdateForAgeMinusOneDay(MAX_AGE)));
+    }
+
+    @ParameterizedTest(name = "PAT-12: дата рождения «{0}» принимается (201)")
+    @MethodSource("acceptedBirthdates")
+    @Tag("P1")
+    public void boundaryBirthdateIsAccepted(String label, String birthdate) {
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        request.getPerson().setBirthdate(birthdate);
+
+        // Шаги 1–2. POST /patient с граничной датой рождения: ответ 201
+        TestPatient patient = PatientSteps.createPatient(spec, request);
+
+        // Сервер возвращает дату со временем: 1990-05-10T00:00:00.000+0000
+        PatientResponse saved = PatientSteps.getPatient(spec, patient.getUuid());
+        softly.check(() -> StepLogger.log("Проверить сохранённую дату рождения " + birthdate, () -> {
+            assertThat(saved.getPerson().getBirthdate()).startsWith(birthdate);
+        }));
+    }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("PAT-12: возраст ровно 140 лет отклоняется (400)")
+    public void birthdateAtMaxAgeIsRejected() {
+        RequestSpecification spec = RequestSpecs.adminSpec();
+
+        CreatePatientRequest request = PatientSteps.createPatientRequest(spec);
+        request.getPerson().setBirthdate(TestDates.birthdateForAge(MAX_AGE));
+
+        // Шаг 3. POST /patient с возрастом ровно 140 лет: ответ 400 с ошибкой даты рождения
+        new CrudRequester(spec, Endpoint.PATIENT,
+                ResponseSpecs.requestReturnsFieldError("birthdate", ValidationError.DATE_NONSENSICAL.getMessage()))
+                .post(request);
+
+        checkPatientNotCreated(spec, request);
+    }
+
     // Пациент не создан: по OpenMRS ID из запроса никто не находится.
     // Ищем по идентификатору, а не по фамилии, как в тест-плане: в запросе без имени фамилии нет,
     // а OpenMRS ID есть в любом запросе
