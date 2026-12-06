@@ -1,0 +1,51 @@
+package api.auth;
+
+import api.models.TestPatient;
+import api.requests.skeleton.Endpoint;
+import api.requests.skeleton.requests.SearchRequester;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
+import base.BaseTest;
+import common.annotations.WithPatient;
+import common.reporting.StepLogger;
+import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// Запросы к данным пациента без действующей сессии: GET /patient?q={фамилия}.
+// Ищем существующего пациента (ПУ-4), чтобы проверить, что в отклонённом ответе нет его данных.
+// Запрос с ожидаемой ошибкой отправляется сырым SearchRequester-ом с ошибкой в ResponseSpecs
+public class UnauthorizedAccessTest extends BaseTest {
+
+    @Test
+    @Tag("P1")
+    @DisplayName("AUTH-05: поиск пациента без аутентификации отклоняется (401/403)")
+    @WithPatient // ПУ-4: пациент, данные которого запрашиваем
+    public void patientSearchWithoutAuthenticationIsRejected(TestPatient patient) {
+        // GET /patient?q={фамилия} без аутентификации: ответ 401 или 403, данных пациента в ответе нет
+        String body = searchPatient(RequestSpecs.unauthSpec(), patient,
+                ResponseSpecs.requestReturnsUnauthorizedOrForbidden());
+        checkNoPatientData(body, patient);
+    }
+
+    // Тело ответа строкой: при отказе сервер отвечает не JSON-ом пациентов, а ошибкой
+    private static String searchPatient(RequestSpecification spec, TestPatient patient,
+                                        ResponseSpecification responseSpec) {
+        return new SearchRequester(spec, Endpoint.PATIENT, responseSpec)
+                .search(Map.of("q", patient.getFamilyName()))
+                .extract()
+                .asString();
+    }
+
+    private void checkNoPatientData(String body, TestPatient patient) {
+        softly.check(() -> StepLogger.log("Проверить, что в ответе нет данных пациента", () -> {
+            assertThat(body).doesNotContain(patient.getUuid(), patient.getFamilyName(), patient.getOpenMrsId());
+        }));
+    }
+}
