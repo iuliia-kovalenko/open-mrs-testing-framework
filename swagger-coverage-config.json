@@ -1,7 +1,7 @@
 {
   "writers": {
     "html": {
-      "locale": "ru",
+      "locale": "en",
       "filename": "target/swagger-coverage-report.html"
     },
     "json": {
