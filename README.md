@@ -80,6 +80,19 @@ API-кейсы из тест-плана, которые не автоматиз�
    mvn allure:serve
    ```
 
+## Покрытие API
+
+Покрытие считает [swagger-coverage](https://github.com/viclovsky/swagger-coverage). Фильтр RestAssured записывает каждый запрос тестов в `target/swagger-coverage-output`, а утилита сравнивает эти запросы с описанием методов `docs/api/openmrs-tested-api.yaml` (методы из тест-плана и справочники для предусловий).
+
+1. Прогнать тесты, например `mvn test -Papi`. Запросы UI-тестов к API тоже записываются.
+2. Собрать отчёт (из корня проекта):
+   ```bash
+   mvn exec:java@swagger-coverage
+   ```
+3. Открыть `target/swagger-coverage-report.html`. Настройки отчёта — `swagger-coverage-config.json`.
+
+Метод покрыт полностью, если тесты проверили все его варианты из описания (коды ответов, параметры), частично — если только часть, не покрыт — если тесты его не вызывали. «Лишние запросы» — методы, которые тесты вызывают, но которых нет в описании.
+
 ## Структура проекта
 
 ```text
@@ -87,6 +100,8 @@ open-mrs-testing-framework
 ├── config/
 │   └── browsers.json              # браузеры Selenoid для UI-тестов
 ├── docs/                          # схемы для README
+│   └── api/
+│       └── openmrs-tested-api.yaml    # методы, которые проверяют тесты: основа отчёта о покрытии API
 ├── scripts/
 │   ├── pull-browser-images.sh     # скачать образ браузера для Selenoid
 │   └── wait-for-stand.sh          # ожидание готовности стенда
@@ -123,6 +138,7 @@ open-mrs-testing-framework
 │           ├── base/              # BaseTest: softly и очистка данных
 │           └── ui/                # BaseUiTest: Selenide и Selenoid; UI-тесты
 ├── docker-compose.yml             # стенд OpenMRS, Selenoid и сервис tests
+├── swagger-coverage-config.json   # настройки отчёта о покрытии API
 ├── pom.xml
 └── README.md
 ```
