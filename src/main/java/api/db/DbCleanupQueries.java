@@ -16,8 +16,11 @@ public class DbCleanupQueries {
             // показатели: сначала референсные диапазоны, которые OpenMRS сам создаёт для числовых obs
             "DELETE FROM obs_reference_range WHERE obs_id IN (SELECT obs_id FROM obs WHERE person_id = " + PATIENT_ID + ")",
             "DELETE FROM obs WHERE person_id = " + PATIENT_ID,
-            // встречи: сначала история смены статусов и связь повторяющихся встреч с шаблоном, потом сами встречи
+            // встречи: сначала история смены статусов, врачи встречи (их добавляет форма встречи в UI)
+            // и связь повторяющихся встреч с шаблоном, потом сами встречи
             "DELETE FROM patient_appointment_audit WHERE appointment_id IN "
+                    + "(SELECT patient_appointment_id FROM patient_appointment WHERE patient_id = " + PATIENT_ID + ")",
+            "DELETE FROM patient_appointment_provider WHERE patient_appointment_id IN "
                     + "(SELECT patient_appointment_id FROM patient_appointment WHERE patient_id = " + PATIENT_ID + ")",
             "DELETE FROM patient_appointment_occurrence WHERE patient_appointment_id IN "
                     + "(SELECT patient_appointment_id FROM patient_appointment WHERE patient_id = " + PATIENT_ID + ")",

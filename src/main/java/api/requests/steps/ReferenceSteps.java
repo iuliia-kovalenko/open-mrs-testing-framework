@@ -25,6 +25,7 @@ public class ReferenceSteps {
     // Сервисы встреч: название → UUID
     private static final Map<String, String> appointmentServiceUuids = new HashMap<>();
 
+    public static final String OUTPATIENT_CLINIC = "Outpatient Clinic";
     public static final String OUTPATIENT_SERVICE = "Outpatient Department";
     public static final String GENERAL_MEDICINE_SERVICE = "General Medicine service";
 
@@ -41,7 +42,7 @@ public class ReferenceSteps {
 
     public static String getLocationUuid() {
         if (locationUuid == null) {
-            locationUuid = findFirst(Endpoint.LOCATION, "Outpatient Clinic");
+            locationUuid = findFirst(Endpoint.LOCATION, OUTPATIENT_CLINIC);
         }
         return locationUuid;
     }

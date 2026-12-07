@@ -118,6 +118,13 @@
             <artifactId>selenide</artifactId>
             <version>7.10.1</version>
         </dependency>
+
+        <!-- Прокси Selenide (ПУ-8): подмена ответа сервера в UI-тестах PAT-19, APT-16, VIS-12 -->
+        <dependency>
+            <groupId>com.codeborne</groupId>
+            <artifactId>selenide-proxy</artifactId>
+            <version>7.10.1</version>
+        </dependency>
     </dependencies>
 
     <build>

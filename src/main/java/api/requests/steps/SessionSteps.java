@@ -38,6 +38,15 @@ public class SessionSteps {
                 .delete());
     }
 
+    // Сессия по cookie: вошёл ли пользователь и какая локация выбрана. Так UI-тесты проверяют вход и выход
+    public static SessionResponse getSession(String sessionId) {
+        return new SessionRequester(RequestSpecs.sessionSpec(sessionId), Endpoint.SESSION,
+                ResponseSpecs.requestReturnsOk())
+                .get()
+                .extract()
+                .as(SessionResponse.class);
+    }
+
     // ПУ-7, часть API: сессия пользователя с выбранной локацией Outpatient Clinic.
     // Возвращает JSESSIONID — его кладём в браузер, и UI открывается уже после входа и выбора локации.
     public static String createSessionWithLocation(String username, String password) {

@@ -13,6 +13,7 @@ import ui.elements.BaseElement;
 import java.util.List;
 import java.util.function.Function;
 
+import static com.codeborne.selenide.Condition.exist;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$$;
@@ -24,7 +25,9 @@ import static com.codeborne.selenide.Selenide.$$;
 // сценарий, а локаторы видны, только если шаг раскрыть.
 public abstract class BasePage<T extends BasePage<T>> {
 
-    private final ElementsCollection snackbars = $$(".omrs-snackbars-container .cds--actionable-notification");
+    protected final ElementsCollection snackbars = $$(".omrs-snackbars-container .cds--actionable-notification");
+
+    private static final String SESSION_COOKIE = "JSESSIONID";
 
     public abstract String url();
 
@@ -52,19 +55,51 @@ public abstract class BasePage<T extends BasePage<T>> {
         return (T) this;
     }
 
+    // Уведомления нет: например, об успешном сохранении, когда сервер ответил ошибкой
+    public T checkNoSnackbar(Snackbar snackbar) {
+        StepLogger.log("Проверить, что уведомления «" + snackbar.getMessage() + "» нет", () -> {
+            snackbars.findBy(text(snackbar.getMessage())).shouldNot(exist);
+        });
+        return (T) this;
+    }
+
     // Вход без формы входа (ПУ-7). В nbank токен кладётся в localStorage, а OpenMRS хранит вход
     // в серверной сессии: браузеру достаточно cookie JSESSIONID сессии, открытой через API с выбранной локацией.
     public static void authAsUser(String username, String password) {
         String sessionId = SessionSteps.createSessionWithLocation(username, password);
 
-        // Cookie можно добавить только на открытой странице того же сайта. favicon — самая лёгкая страница фронта.
-        // Path=/openmrs — как у cookie, которую ставит сам сервер
+        // Cookie можно добавить только на открытой странице того же сайта. favicon — самая лёгкая страница фронта
         Selenide.open("/favicon.ico");
-        WebDriverRunner.getWebDriver().manage().addCookie(new Cookie("JSESSIONID", sessionId, "/openmrs"));
+        addSessionCookie(sessionId);
     }
 
     public static void authAsAdmin() {
         authAsUser(Config.getProperty("admin.username"), Config.getProperty("admin.password"));
+    }
+
+    // Повторный вход admin без перехода на другую страницу: открытая форма с введёнными данными остаётся
+    public static void loginAgainAsAdmin() {
+        StepLogger.log("Войти повторно под admin, не уходя со страницы", () -> {
+            addSessionCookie(SessionSteps.createSessionWithLocation(
+                    Config.getProperty("admin.username"), Config.getProperty("admin.password")));
+        });
+    }
+
+    // JSESSIONID браузера — чтобы проверить его сессию через API (GET /session)
+    public static String getBrowserSessionId() {
+        return WebDriverRunner.getWebDriver().manage().getCookieNamed(SESSION_COOKIE).getValue();
+    }
+
+    // Без cookie сервер не узнаёт браузер: для него сессия закончилась
+    public static void deleteSessionCookie() {
+        StepLogger.log("Удалить cookie сессии в браузере", () -> {
+            WebDriverRunner.getWebDriver().manage().deleteCookieNamed(SESSION_COOKIE);
+        });
+    }
+
+    // Path=/openmrs — как у cookie, которую ставит сам сервер
+    private static void addSessionCookie(String sessionId) {
+        WebDriverRunner.getWebDriver().manage().addCookie(new Cookie(SESSION_COOKIE, sessionId, "/openmrs"));
     }
 
     protected <E extends BaseElement> List<E> generatePageElements(
