@@ -192,6 +192,13 @@
                             <includePluginDependencies>true</includePluginDependencies>
                             <!-- утилита завершает работу через System.exit — без этого она завершила бы и Maven -->
                             <blockSystemExit>true</blockSystemExit>
+                            <!-- без этой настройки утилита печатает весь swagger и каждый запрос с заголовком Authorization -->
+                            <systemProperties>
+                                <systemProperty>
+                                    <key>logback.configurationFile</key>
+                                    <value>swagger-coverage-logback.xml</value>
+                                </systemProperty>
+                            </systemProperties>
                             <arguments>
                                 <argument>-s</argument>
                                 <argument>docs/api/openmrs-tested-api.yaml</argument>

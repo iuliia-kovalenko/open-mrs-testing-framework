@@ -139,6 +139,7 @@ open-mrs-testing-framework
 │           └── ui/                # BaseUiTest: Selenide и Selenoid; UI-тесты
 ├── docker-compose.yml             # стенд OpenMRS, Selenoid и сервис tests
 ├── swagger-coverage-config.json   # настройки отчёта о покрытии API
+├── swagger-coverage-logback.xml   # логи утилиты отчёта: только предупреждения и ошибки
 ├── pom.xml
 └── README.md
 ```
