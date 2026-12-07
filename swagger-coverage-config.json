@@ -1,0 +1,11 @@
+{
+  "writers": {
+    "html": {
+      "locale": "ru",
+      "filename": "target/swagger-coverage-report.html"
+    },
+    "json": {
+      "filename": "target/swagger-coverage-results.json"
+    }
+  }
+}

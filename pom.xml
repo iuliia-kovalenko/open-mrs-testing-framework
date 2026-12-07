@@ -26,6 +26,15 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!-- Одна версия Jackson для всех модулей: swagger-coverage приносит старые jackson-datatype-jsr310
+                 и jackson-dataformat-yaml, которые не совпадают с jackson-databind -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>2.23.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <!-- Транзитивные зависимости rest-assured — версии без известных уязвимостей -->
             <dependency>
                 <groupId>org.apache.httpcomponents</groupId>
@@ -125,6 +134,20 @@
             <artifactId>selenide-proxy</artifactId>
             <version>7.10.1</version>
         </dependency>
+
+        <!-- Покрытие API (swagger-coverage): фильтр RestAssured записывает каждый запрос в target/swagger-coverage-output -->
+        <dependency>
+            <groupId>com.github.viclovsky</groupId>
+            <artifactId>swagger-coverage-rest-assured</artifactId>
+            <version>1.5.0</version>
+            <exclusions>
+                <!-- logback нужен только утилите отчёта; старая версия с уязвимостями тестам не нужна -->
+                <exclusion>
+                    <groupId>ch.qos.logback</groupId>
+                    <artifactId>logback-classic</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
 
     <build>
@@ -148,6 +171,52 @@
                 <configuration>
                     <reportVersion>2.29.0</reportVersion>
                 </configuration>
+            </plugin>
+            <!-- mvn exec:java@swagger-coverage — отчёт о покрытии API после прогона тестов:
+                 запросы из target/swagger-coverage-output сравниваются с docs/api/openmrs-tested-api.yaml,
+                 отчёт — target/swagger-coverage-report.html (настройки — swagger-coverage-config.json).
+                 Утилита swagger-coverage-commandline подключена зависимостью плагина, поэтому скачивать её не нужно -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.8.0</version>
+                <executions>
+                    <execution>
+                        <id>swagger-coverage</id>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>com.github.viclovsky.swagger.coverage.CommandLine</mainClass>
+                            <includeProjectDependencies>false</includeProjectDependencies>
+                            <includePluginDependencies>true</includePluginDependencies>
+                            <!-- утилита завершает работу через System.exit — без этого она завершила бы и Maven -->
+                            <blockSystemExit>true</blockSystemExit>
+                            <arguments>
+                                <argument>-s</argument>
+                                <argument>docs/api/openmrs-tested-api.yaml</argument>
+                                <argument>-i</argument>
+                                <argument>target/swagger-coverage-output</argument>
+                                <argument>-c</argument>
+                                <argument>swagger-coverage-config.json</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.github.viclovsky</groupId>
+                        <artifactId>swagger-coverage-commandline</artifactId>
+                        <version>1.5.0</version>
+                    </dependency>
+                    <!-- Jackson — как в официальной сборке утилиты: Maven сам подбирает старую jackson-annotations,
+                         и утилита падает с ClassNotFoundException: JsonKey -->
+                    <dependency>
+                        <groupId>com.fasterxml.jackson.core</groupId>
+                        <artifactId>jackson-annotations</artifactId>
+                        <version>2.12.3</version>
+                    </dependency>
+                </dependencies>
             </plugin>
         </plugins>
     </build>

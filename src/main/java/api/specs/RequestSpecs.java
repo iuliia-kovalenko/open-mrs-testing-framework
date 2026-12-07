@@ -8,10 +8,15 @@ import io.restassured.filter.log.ResponseLoggingFilter;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import common.reporting.AllureHttpStepFilter;
+import com.github.viclovsky.swagger.coverage.FileSystemOutputWriter;
+import com.github.viclovsky.swagger.coverage.SwaggerCoverageRestAssured;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Paths;
 import java.util.Base64;
 import java.util.List;
+
+import static com.github.viclovsky.swagger.coverage.SwaggerCoverageConstants.OUTPUT_DIRECTORY;
 
 // OpenMRS не выдаёт токен при логине, а принимает Basic-авторизацию (логин:пароль в Base64) в каждом запросе — поэтому заголовок собираем сами.
 public class RequestSpecs {
@@ -26,7 +31,11 @@ public class RequestSpecs {
                         new AllureHttpStepFilter(),
                         new RequestLoggingFilter(),
                         new ResponseLoggingFilter(),
-                        new AllureRestAssured()))
+                        new AllureRestAssured(),
+                        // покрытие API: каждый запрос записывается в target/swagger-coverage-output,
+                        // отчёт по ним строит mvn exec:java@swagger-coverage
+                        new SwaggerCoverageRestAssured(
+                                new FileSystemOutputWriter(Paths.get("target", OUTPUT_DIRECTORY)))))
                 // порт 80 указан в server явно: без порта RestAssured по умолчанию идёт на 8080
                 .setBaseUri(Config.getProperty("server") + Config.getProperty("apiVersion"));
     }
