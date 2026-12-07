@@ -12,6 +12,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class AppointmentRequest extends BaseModel {
+    // Только при изменении встречи: UUID существующей встречи. При создании не отправляется
+    private String uuid;
     private String patientUuid;
     private String serviceUuid;
     private String locationUuid;

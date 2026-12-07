@@ -8,6 +8,7 @@ import api.requests.skeleton.requests.ValidatedSearchRequester;
 import api.specs.RequestSpecs;
 import api.specs.ResponseSpecs;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,7 +21,12 @@ public class ReferenceSteps {
     private static String idgenSourceUuid;
     private static String visitTypeUuid;
     private static String vitalsEncounterTypeUuid;
-    private static String appointmentServiceUuid;
+    private static String telephoneAttributeTypeUuid;
+    // Сервисы встреч: название → UUID
+    private static final Map<String, String> appointmentServiceUuids = new HashMap<>();
+
+    public static final String OUTPATIENT_SERVICE = "Outpatient Department";
+    public static final String GENERAL_MEDICINE_SERVICE = "General Medicine service";
 
     // Понятия показателей — UUID словаря CIEL. Они одинаковы во всех установках OpenMRS,
     // поэтому на этапе P0 решили держать их константами.
@@ -29,6 +35,7 @@ public class ReferenceSteps {
     public static final String TEMPERATURE_CONCEPT = "5088AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
     public static final String SYSTOLIC_CONCEPT = "5085AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
     public static final String DIASTOLIC_CONCEPT = "5086AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+    public static final String PULSE_CONCEPT = "5087AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
     // Текст заметки к визиту (Visit note)
     public static final String ENCOUNTER_NOTE_CONCEPT = "162169AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
@@ -53,19 +60,19 @@ public class ReferenceSteps {
         return vitalsEncounterTypeUuid;
     }
 
-    // Поиск по q у типов идентификаторов не работает — берём весь список и ищем по названию
     public static String getIdentifierTypeUuid() {
         if (identifierTypeUuid == null) {
-            List<RefResponse> types = new ValidatedSearchRequester<RefResponse>(RequestSpecs.adminSpec(),
-                    Endpoint.PATIENT_IDENTIFIER_TYPE, ResponseSpecs.requestReturnsOk())
-                    .search(Map.of());
-            for (RefResponse type : types) {
-                if (type.getDisplay().equals("OpenMRS ID")) {
-                    identifierTypeUuid = type.getUuid();
-                }
-            }
+            identifierTypeUuid = findInFullList(Endpoint.PATIENT_IDENTIFIER_TYPE, "OpenMRS ID");
         }
         return identifierTypeUuid;
+    }
+
+    // Телефон пациента хранится атрибутом этого типа
+    public static String getTelephoneAttributeTypeUuid() {
+        if (telephoneAttributeTypeUuid == null) {
+            telephoneAttributeTypeUuid = findInFullList(Endpoint.PERSON_ATTRIBUTE_TYPE, "Telephone Number");
+        }
+        return telephoneAttributeTypeUuid;
     }
 
     // Генератор OpenMRS ID на стенде один — берём первый
@@ -80,20 +87,28 @@ public class ReferenceSteps {
         return idgenSourceUuid;
     }
 
-    // Сервисы встреч приходят обычным массивом (без "results") — читаем как AppointmentService[]
+    // Сервис встреч по умолчанию — Outpatient Department
     public static String getAppointmentServiceUuid() {
-        if (appointmentServiceUuid == null) {
+        return getAppointmentServiceUuid(OUTPATIENT_SERVICE);
+    }
+
+    // Сервисы встреч приходят обычным массивом (без "results") — читаем как AppointmentService[].
+    // При первом вызове запоминаем все сервисы сразу
+    public static String getAppointmentServiceUuid(String name) {
+        if (appointmentServiceUuids.isEmpty()) {
             AppointmentService[] services = new SearchRequester(RequestSpecs.adminSpec(),
                     Endpoint.APPOINTMENT_SERVICE, ResponseSpecs.requestReturnsOk())
                     .search(Map.of())
                     .extract().as(AppointmentService[].class);
             for (AppointmentService service : services) {
-                if (service.getName().equals("Outpatient Department")) {
-                    appointmentServiceUuid = service.getUuid();
-                }
+                appointmentServiceUuids.put(service.getName(), service.getUuid());
             }
         }
-        return appointmentServiceUuid;
+        String uuid = appointmentServiceUuids.get(name);
+        if (uuid == null) {
+            throw new IllegalStateException("На стенде нет сервиса встреч " + name);
+        }
+        return uuid;
     }
 
     // Поиск справочника по названию: GET /ресурс?q=название, берём первый результат
@@ -102,5 +117,18 @@ public class ReferenceSteps {
                 endpoint, ResponseSpecs.requestReturnsOk())
                 .search(Map.of("q", name));
         return found.get(0).getUuid();
+    }
+
+    // Поиск справочника по точному названию во всём списке. Нужен там, где поиск по q
+    // ничего не находит: у типов идентификаторов и типов атрибутов пациента
+    private static String findInFullList(Endpoint endpoint, String name) {
+        return new ValidatedSearchRequester<RefResponse>(RequestSpecs.adminSpec(), endpoint,
+                ResponseSpecs.requestReturnsOk())
+                .search(Map.of())
+                .stream()
+                .filter(item -> item.getDisplay().equals(name))
+                .map(RefResponse::getUuid)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("На стенде нет " + name + " в " + endpoint.getUrl()));
     }
 }

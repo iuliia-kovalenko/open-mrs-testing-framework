@@ -4,8 +4,14 @@ import common.annotations.WithActiveVisit;
 import common.annotations.WithPatient;
 import base.BaseTest;
 import io.restassured.specification.RequestSpecification;
+import api.generators.TestDates;
+import api.models.CreateVisitRequest;
 import api.models.TestPatient;
+import api.models.ValidationError;
 import api.models.VisitResponse;
+import api.requests.skeleton.Endpoint;
+import api.requests.skeleton.requests.CrudRequester;
+import api.specs.ResponseSpecs;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -71,6 +77,31 @@ public class VisitTest extends BaseTest {
         softly.check(() -> StepLogger.log("Проверить отсутствие активных визитов", () -> {
             List<VisitResponse> activeVisits = VisitSteps.getActiveVisits(adminSpec, patient.getUuid());
             assertThat(activeVisits).isEmpty();
+        }));
+    }
+
+    @Test
+    @Tag("P1")
+    @DisplayName("VIS-09: второй активный визит того же пациента отклоняется (400)")
+    @WithPatient // ПУ-4. Пациент создан через API
+    @WithActiveVisit // ПУ-6. Для пациента уже открыт активный визит
+    public void secondActiveVisitIsRejected(TestPatient patient, VisitResponse visit) {
+        // ПУ-2. Запросы от имени admin
+        RequestSpecification adminSpec = RequestSpecs.adminSpec();
+
+        // Второй визит того же пациента с началом «сейчас»
+        CreateVisitRequest request = VisitSteps.createVisitRequest(patient);
+        request.setStartDatetime(TestDates.format(TestDates.now()));
+
+        // POST /visit: ответ 400, визиты одного пациента не пересекаются (R7)
+        new CrudRequester(adminSpec, Endpoint.VISIT,
+                ResponseSpecs.requestReturnsFieldError("startDatetime", ValidationError.VISIT_OVERLAPS.getMessage()))
+                .post(request);
+
+        // Второй визит не создан: активен только визит из предусловия
+        List<VisitResponse> activeVisits = VisitSteps.getActiveVisits(adminSpec, patient.getUuid());
+        softly.check(() -> StepLogger.log("Проверить, что активен только прежний визит", () -> {
+            assertThat(activeVisits).extracting(VisitResponse::getUuid).containsExactly(visit.getUuid());
         }));
     }
 }

@@ -3,9 +3,11 @@ package common.extensions;
 import common.annotations.WithActiveVisit;
 import common.annotations.WithAppointment;
 import common.annotations.WithPatient;
+import common.annotations.WithUser;
 import io.restassured.specification.RequestSpecification;
 import api.models.AppointmentResponse;
 import api.models.TestPatient;
+import api.models.TestUser;
 import api.models.VisitResponse;
 import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionConfigurationException;
@@ -17,6 +19,7 @@ import org.junit.platform.commons.support.AnnotationSupport;
 import api.generators.TestDates;
 import api.requests.steps.AppointmentSteps;
 import api.requests.steps.PatientSteps;
+import api.requests.steps.UserSteps;
 import api.requests.steps.VisitSteps;
 import api.specs.RequestSpecs;
 
@@ -24,7 +27,7 @@ import java.lang.annotation.Annotation;
 import java.time.ZonedDateTime;
 import java.util.Map;
 
-// Готовит данные по аннотациям @WithPatient, @WithActiveVisit, @WithAppointment
+// Готовит данные по аннотациям @WithPatient, @WithActiveVisit, @WithAppointment, @WithUser
 // и передаёт их в параметры теста.
 // Один extension на все аннотации: порядок «пациент → визит / встреча» задан здесь,
 // а не порядком аннотаций над тестом.
@@ -41,25 +44,32 @@ public class TestDataExtension implements BeforeTestExecutionCallback, Parameter
     private static final Map<Class<?>, Class<? extends Annotation>> SUPPORTED_TYPES = Map.of(
             TestPatient.class, WithPatient.class,
             VisitResponse.class, WithActiveVisit.class,
-            AppointmentResponse.class, WithAppointment.class);
+            AppointmentResponse.class, WithAppointment.class,
+            TestUser.class, WithUser.class);
 
     @Override
     public void beforeTestExecution(ExtensionContext context) {
         boolean withPatient = isAnnotated(context, WithPatient.class);
         boolean withVisit = isAnnotated(context, WithActiveVisit.class);
         boolean withAppointment = isAnnotated(context, WithAppointment.class);
+        boolean withUser = isAnnotated(context, WithUser.class);
 
-        if (!withPatient) {
-            if (withVisit || withAppointment) {
-                throw new ExtensionConfigurationException(
-                        "@WithActiveVisit и @WithAppointment работают только вместе с @WithPatient");
-            }
-            return;
+        if (!withPatient && (withVisit || withAppointment)) {
+            throw new ExtensionConfigurationException(
+                    "@WithActiveVisit и @WithAppointment работают только вместе с @WithPatient");
         }
 
         // ПУ-2: запросы от имени admin
         RequestSpecification adminSpec = RequestSpecs.adminSpec();
         ExtensionContext.Store store = context.getStore(NAMESPACE);
+
+        // Учётная запись не зависит от пациента
+        if (withUser) {
+            store.put(TestUser.class, UserSteps.createUser(adminSpec));
+        }
+        if (!withPatient) {
+            return;
+        }
 
         TestPatient patient = PatientSteps.createPatient(adminSpec);
         store.put(TestPatient.class, patient);

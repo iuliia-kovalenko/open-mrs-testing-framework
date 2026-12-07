@@ -26,7 +26,7 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <!-- Транзитивные зависимости rest-assured — версии без известных уязвимостей (как в nbank-tests) -->
+            <!-- Транзитивные зависимости rest-assured — версии без известных уязвимостей -->
             <dependency>
                 <groupId>org.apache.httpcomponents</groupId>
                 <artifactId>httpclient</artifactId>
