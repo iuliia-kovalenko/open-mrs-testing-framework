@@ -47,6 +47,15 @@ public class EncounterSteps {
                 .get(encounterUuid);
     }
 
+    public static List<ObsResponse> getObservationsInVisit(RequestSpecification spec,
+                                                          String patientUuid, String visitUuid) {
+        List<String> encounterUuids = VisitSteps.getVisit(spec, visitUuid).getEncounters()
+                .stream().map(RefResponse::getUuid).toList();
+        return getObservations(spec, patientUuid).stream()
+                .filter(obs -> obs.getEncounter() != null && encounterUuids.contains(obs.getEncounter().getUuid()))
+                .toList();
+    }
+
     // v=default: без него поиск возвращает только uuid и display, без понятия и значения
     public static List<ObsResponse> getObservations(RequestSpecification spec, String patientUuid) {
         return new ValidatedSearchRequester<ObsResponse>(spec, Endpoint.OBS, ResponseSpecs.requestReturnsOk())

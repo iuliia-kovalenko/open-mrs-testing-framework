@@ -14,4 +14,5 @@ import lombok.NoArgsConstructor;
 public class SessionResponse extends BaseModel {
     private Boolean authenticated;
     private SessionUser user;
+    private RefResponse sessionLocation;
 }

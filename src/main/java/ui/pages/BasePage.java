@@ -13,6 +13,7 @@ import ui.elements.BaseElement;
 import java.util.List;
 import java.util.function.Function;
 
+import static com.codeborne.selenide.Condition.hidden;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$$;
@@ -48,6 +49,13 @@ public abstract class BasePage<T extends BasePage<T>> {
     public T checkSnackbar(Snackbar snackbar) {
         StepLogger.log("Проверить уведомление «" + snackbar.getMessage() + "»", () -> {
             snackbars.findBy(text(snackbar.getMessage())).shouldBe(visible);
+        });
+        return (T) this;
+    }
+
+    public T checkNoSnackbar(Snackbar snackbar) {
+        StepLogger.log("Проверить отсутствие уведомления «" + snackbar.getMessage() + "»", () -> {
+            snackbars.findBy(text(snackbar.getMessage())).shouldBe(hidden);
         });
         return (T) this;
     }

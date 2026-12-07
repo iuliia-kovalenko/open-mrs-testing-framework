@@ -7,7 +7,9 @@ import common.reporting.StepLogger;
 import ui.elements.AppointmentRowElement;
 import ui.elements.StartVisitForm;
 
+import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.text;
+import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 
@@ -34,6 +36,14 @@ public class AppointmentsPage extends BasePage<AppointmentsPage> {
         StepLogger.log("Отметить приход пациента " + patientName + " и начать визит " + FACILITY_VISIT, () -> {
             appointmentOf(patientName).checkIn();
             new StartVisitForm($$("form").findBy(text("Visit Type"))).startVisit(FACILITY_VISIT);
+        });
+        return this;
+    }
+
+    public AppointmentsPage complete(String patientName) {
+        StepLogger.log("Перевести встречу пациента " + patientName + " в Completed", () -> {
+            appointmentOf(patientName).checkOut();
+            $$("[role='dialog']").findBy(visible).$$("button").findBy(exactText("Check out")).click();
         });
         return this;
     }

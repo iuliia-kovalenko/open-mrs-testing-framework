@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 public class ObsResponse extends BaseModel {
     private String uuid;
     private RefResponse concept;
+    private RefResponse encounter;
     // Число для показателей (вес, температура) или текст для заметки, поэтому Object
     private Object value;
 

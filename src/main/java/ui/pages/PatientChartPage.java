@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 
 import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.text;
+import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 
@@ -42,8 +43,29 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
         StepLogger.log("Ввести и сохранить показатели: температура " + format(temperature)
                 + ", вес " + format(weight) + ", рост " + format(height), () -> {
             buttons.findBy(exactText("Record vitals")).click();
-            new VitalsForm($("input[id$='-weight']").closest("form"))
-                    .save(format(temperature), format(weight), format(height));
+            vitalsForm().fill(format(temperature), format(weight), format(height)).save();
+        });
+        return this;
+    }
+
+    public PatientChartPage checkVitalsFormValues(double temperature, double weight, double height) {
+        StepLogger.log("Проверить значения в открытой форме показателей", () -> {
+            vitalsForm().checkValues(format(temperature), format(weight), format(height));
+        });
+        return this;
+    }
+
+    private VitalsForm vitalsForm() {
+        return new VitalsForm($("input[id$='-weight']").closest("form"));
+    }
+
+    public PatientChartPage endVisit() {
+        StepLogger.log("Завершить активный визит", () -> {
+            SelenideElement banner = $("header[aria-label='patient banner']");
+            banner.$("button[id^='patient-actions-menu-trigger-']").click();
+            $$("[role='menuitem']").filter(visible).findBy(exactText("End active visit")).click();
+            $$("[role='dialog']").findBy(visible)
+                    .$$("button").findBy(exactText("End Visit")).click();
         });
         return this;
     }
