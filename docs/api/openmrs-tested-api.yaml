@@ -1183,11 +1183,9 @@ paths:
         "401":
           description: "User not logged in"
       description: |-
-        Кейсы: VIS-07, VIS-08
-        Диапазоны значений показателя (hiAbsolute, lowAbsolute).
-      x-test-cases:
-        - "VIS-07"
-        - "VIS-08"
+        Тесты этот метод сейчас не вызывают: границы показателя для пациента VIS-08 берёт из /conceptreferencerange.
+        Понятие показателя с его диапазонами (hiAbsolute, lowAbsolute) — для будущих тестов.
+      x-test-cases: []
   "/conceptreferencerange":
     get:
       tags:
