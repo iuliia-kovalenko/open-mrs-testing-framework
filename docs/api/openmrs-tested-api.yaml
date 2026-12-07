@@ -4,7 +4,7 @@ info:
   title: "OpenMRS O3 — методы, которые проверяют автотесты"
   version: "1.0"
   description: |-
-    Только методы из тест-плана (раздел 8.2) и справочники для предусловий, операций: 37.
+    Только методы из тест-плана (раздел 8.2), справочники для предусловий и удаление данных после тестов, операций: 39.
     У каждой операции в описании и в x-test-cases перечислены кейсы.
     Источник ресурсов ядра — swagger OpenMRS 2.8.10. Исправлено по поведению стенда:
     списки приходят объектом results, изменение (POST /ресурс/{uuid}) отвечает 200,
@@ -146,6 +146,35 @@ paths:
         Свойства учётной записи (userProperties): счётчик неверных паролей и время блокировки.
       x-test-cases:
         - "AUTH-04"
+    delete:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Delete or purge resource by uuid"
+      description: |-
+        Очистка после теста: учётная запись, созданная тестом (ПУ-10), удаляется полностью (purge=true). Тесты этот метод не проверяют.
+      operationId: "deleteUser"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "uuid"
+          in: "path"
+          description: "uuid to delete"
+          required: true
+          type: "string"
+        - name: "purge"
+          in: "query"
+          required: false
+          type: "boolean"
+      responses:
+        "204":
+          description: "Delete successful"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      x-test-cases: []
   "/role":
     get:
       tags:
@@ -496,6 +525,36 @@ paths:
       x-test-cases:
         - "PAT-17"
         - "APT-13"
+  "/person/{uuid}":
+    delete:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Delete or purge resource by uuid"
+      description: |-
+        Очистка после теста: персона удалённой учётной записи удаляется полностью (purge=true). Тесты этот метод не проверяют.
+      operationId: "deletePerson"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "uuid"
+          in: "path"
+          description: "uuid to delete"
+          required: true
+          type: "string"
+        - name: "purge"
+          in: "query"
+          required: false
+          type: "boolean"
+      responses:
+        "204":
+          description: "Delete successful"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      x-test-cases: []
   "/person/{personUuid}/name/{nameUuid}":
     post:
       tags:

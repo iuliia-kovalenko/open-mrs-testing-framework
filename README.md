@@ -82,7 +82,7 @@ API-кейсы из тест-плана, которые не автоматиз�
 
 ## Покрытие API
 
-Покрытие считает [swagger-coverage](https://github.com/viclovsky/swagger-coverage). Фильтр RestAssured записывает каждый запрос тестов в `target/swagger-coverage-output`, а утилита сравнивает эти запросы с описанием методов `docs/api/openmrs-tested-api.yaml` (методы из тест-плана и справочники для предусловий).
+Покрытие считает [swagger-coverage](https://github.com/viclovsky/swagger-coverage). Фильтр RestAssured записывает каждый запрос тестов в `target/swagger-coverage-output`, а утилита сравнивает эти запросы с описанием методов `docs/api/openmrs-tested-api.yaml` (методы из тест-плана, справочники для предусловий и удаление данных после тестов).
 
 1. Прогнать тесты, например `mvn test -Papi`. Запросы UI-тестов к API тоже записываются.
 2. Собрать отчёт (из корня проекта):
