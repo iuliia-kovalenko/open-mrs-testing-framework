@@ -62,8 +62,10 @@ if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
   exit 0
 fi
 
-payload=$(jq -n --arg chat_id "$TELEGRAM_CHAT_ID" --arg text "$text" \
-  '{chat_id: $chat_id, text: $text, parse_mode: "HTML", link_preview_options: {is_disabled: true}}')
+# TELEGRAM_THREAD_ID — тема группы с темами (форума); не задан — сообщение уходит в общую тему (General)
+payload=$(jq -n --arg chat_id "$TELEGRAM_CHAT_ID" --arg thread_id "${TELEGRAM_THREAD_ID:-}" --arg text "$text" \
+  '{chat_id: $chat_id, text: $text, parse_mode: "HTML", link_preview_options: {is_disabled: true}}
+  + if $thread_id == "" then {} else {message_thread_id: ($thread_id | tonumber)} end')
 # ответ Telegram при ошибке печатается: в нём причина (неверный токен, бот не добавлен в чат)
 if ! response=$(curl -sS --fail-with-body -H 'Content-Type: application/json' -d "$payload" \
     "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"); then
