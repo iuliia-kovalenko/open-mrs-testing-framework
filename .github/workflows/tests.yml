@@ -1,5 +1,6 @@
 # Автотесты в CI: сборка и Checkstyle, стенд OpenMRS в Docker, API- и UI-тесты параллельно
-# (JUnit 5, junit-platform.properties), порог покрытия API, отчёты Allure и покрытия API на GitHub Pages:
+# (JUnit 5, junit-platform.properties), порог покрытия API, отчёты Allure и покрытия API на GitHub Pages,
+# сообщение об итогах в Telegram. Отчёты:
 # https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
 name: Tests
 
@@ -54,6 +55,12 @@ jobs:
     outputs:
       # тесты запускались (прошли или упали) — есть что публиковать
       tests-ran: ${{ steps.tests.outcome == 'success' || steps.tests.outcome == 'failure' }}
+      # итоги для сообщения в Telegram (job notify)
+      passed: ${{ steps.summary.outputs.passed }}
+      failed: ${{ steps.summary.outputs.failed }}
+      skipped: ${{ steps.summary.outputs.skipped }}
+      coverage: ${{ steps.summary.outputs.coverage }}
+      coverage-gate: ${{ steps.gate.outcome }}
     steps:
       - uses: actions/checkout@v7
 
@@ -99,8 +106,28 @@ jobs:
       # Quality Gate: прогон падает, если покрытие API ниже порогов api.coverage.min.* из pom.xml.
       # Отчёты сохраняются и публикуются и в этом случае
       - name: Check API coverage threshold
+        id: gate
         if: ${{ !cancelled() && steps.coverage.outcome == 'success' }}
         run: mvn -B exec:java@api-coverage-gate
+
+      # Итоги для сообщения в Telegram. По одному результату на тест: E2E-03 пропускается в Chrome
+      # и запускается в Firefox, берётся последний результат
+      - name: Summarize results
+        id: summary
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        run: |
+          if compgen -G 'target/allure-results/*-result.json' > /dev/null; then
+            jq -s -r 'group_by(.historyId) | map(max_by(.stop))
+              | "passed=\(map(select(.status == "passed")) | length)",
+                "failed=\(map(select(.status == "failed" or .status == "broken")) | length)",
+                "skipped=\(map(select(.status == "skipped")) | length)"' \
+              target/allure-results/*-result.json >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f target/swagger-coverage-results.json ]; then
+            jq -r '.coverageOperationMap.counter as $o | .conditionCounter as $c
+              | "coverage=методы \($o.full + $o.party) из \($o.all), условия \($c.covered) из \($c.all)"' \
+              target/swagger-coverage-results.json >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Save Allure results
         if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
@@ -188,3 +215,45 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: allure-history
+
+  # Сообщение в Telegram об итогах прогона: статус, тесты, покрытие API и ссылки на прогон, Allure и отчёт о покрытии.
+  # Нужны секреты репозитория TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID (README, раздел CI); без них сообщение только в логе
+  notify:
+    needs: [ build, tests, publish ]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # из репозитория нужен только скрипт отправки
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+
+      # Название PR и сообщение коммита передаются через env, а не подставляются в скрипт:
+      # текст из них не выполнится как команда. Ошибка отправки не делает прогон красным
+      - name: Send Telegram message
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RESULT: >-
+            ${{ needs.build.result == 'success' && needs.tests.result == 'success'
+            && needs.publish.result != 'failure' && 'success' || 'failure' }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          PASSED: ${{ needs.tests.outputs.passed }}
+          FAILED: ${{ needs.tests.outputs.failed }}
+          SKIPPED: ${{ needs.tests.outputs.skipped }}
+          COVERAGE: ${{ needs.tests.outputs.coverage }}
+          COVERAGE_GATE: ${{ needs.tests.outputs.coverage-gate }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.event_name == 'pull_request' && format('{0} → {1}', github.head_ref, github.base_ref) || github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: scripts/notify-telegram.sh

@@ -137,10 +137,24 @@ Workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) (GitHub Ac
 6. Из release-веток и main (после слияния, не из PR) публикует отчёты на GitHub Pages: https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
    - `allure/` — отчёт Allure последнего прогона с трендами; ветка указана в названии отчёта; хранятся 20 последних прогонов, каждый в `allure/<номер прогона>/`;
    - `coverage/` — отчёт о покрытии API последнего прогона.
+7. Отправляет сообщение в Telegram: итог прогона, сборка и Checkstyle, число пройденных, упавших и пропущенных тестов, покрытие API и ссылки на прогон, отчёт Allure и отчёт о покрытии. Для PR вместо ссылок на отчёты — ссылка на артефакты прогона.
 
 Отчёты публикуются и после упавших тестов или порога покрытия, а сам прогон остаётся красным. Значение заголовка `Authorization` в логах и в отчёте Allure скрыто.
 
 GitHub Pages включается один раз, после первой публикации — когда появится ветка `gh-pages` (нужны права администратора репозитория): Settings → Pages → Build and deployment → Source: Deploy from a branch, ветка `gh-pages`, папка `/ (root)`.
+
+### Уведомление в Telegram
+
+Сообщение отправляет скрипт `scripts/notify-telegram.sh` через Telegram Bot API от имени бота. Запускать бота на сервере не нужно: CI отправляет один HTTP-запрос с токеном бота. Настройка выполняется один раз:
+
+1. Создать бота: в Telegram написать [@BotFather](https://t.me/BotFather) команду `/newbot`, задать имя. BotFather пришлёт токен бота.
+2. Добавить бота в чат команды и отправить в чат команду `/start@<имя бота>`.
+3. Узнать id чата: открыть в браузере `https://api.telegram.org/bot<токен>/getUpdates` и взять `chat.id` из последнего сообщения. У группы id отрицательный.
+4. Добавить секреты репозитория (нужны права администратора): Settings → Secrets and variables → Actions → New repository secret:
+   - `TELEGRAM_BOT_TOKEN` — токен бота;
+   - `TELEGRAM_CHAT_ID` — id чата.
+
+Пока секретов нет, текст сообщения только печатается в логе прогона. Если Telegram не принял сообщение (неверный токен, бот не в чате), шаг отмечается ошибкой, а прогон остаётся зелёным. Отменённые прогоны (новый коммит в PR) сообщений не отправляют.
 
 ## Структура проекта
 
@@ -148,13 +162,14 @@ GitHub Pages включается один раз, после первой пу�
 open-mrs-testing-framework
 ├── .github/
 │   ├── pages/index.html           # главная страница отчётов на GitHub Pages
-│   └── workflows/tests.yml        # CI: стенд, тесты, публикация отчётов
+│   └── workflows/tests.yml        # CI: стенд, тесты, публикация отчётов, сообщение в Telegram
 ├── config/
 │   └── browsers.json              # браузеры Selenoid для UI-тестов
 ├── docs/                          # схемы для README
 │   └── api/
 │       └── openmrs-tested-api.yaml    # методы, которые проверяют тесты: основа отчёта о покрытии API
 ├── scripts/
+│   ├── notify-telegram.sh         # сообщение об итогах прогона CI в Telegram
 │   ├── pull-browser-images.sh     # скачать образ браузера для Selenoid
 │   └── wait-for-stand.sh          # ожидание готовности стенда
 ├── src/
