@@ -2,7 +2,33 @@ package api.requests.skeleton;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import api.models.*;
+import api.models.AppointmentConflictsResponse;
+import api.models.AppointmentRequest;
+import api.models.AppointmentResponse;
+import api.models.AppointmentSearchRequest;
+import api.models.AppointmentService;
+import api.models.BaseModel;
+import api.models.CreatePatientRequest;
+import api.models.CreateUserRequest;
+import api.models.CreateVisitRequest;
+import api.models.EncounterRequest;
+import api.models.EncounterResponse;
+import api.models.GeneratedIdentifierResponse;
+import api.models.ObsRequest;
+import api.models.ObsResponse;
+import api.models.PatientResponse;
+import api.models.PersonNameRequest;
+import api.models.PersonNameResponse;
+import api.models.PersonResponse;
+import api.models.RecurringAppointmentRequest;
+import api.models.RecurringAppointmentResponse;
+import api.models.RefResponse;
+import api.models.ReferenceRangeResponse;
+import api.models.SessionResponse;
+import api.models.StatusChangeRequest;
+import api.models.SystemSettingResponse;
+import api.models.UserResponse;
+import api.models.VisitResponse;
 
 @Getter
 @AllArgsConstructor

@@ -2,7 +2,17 @@ package api.requests.steps;
 
 import api.generators.TestDates;
 import io.restassured.specification.RequestSpecification;
-import api.models.*;
+import api.models.AppointmentConflictsResponse;
+import api.models.AppointmentKind;
+import api.models.AppointmentRequest;
+import api.models.AppointmentResponse;
+import api.models.AppointmentSearchRequest;
+import api.models.AppointmentStatus;
+import api.models.RecurringAppointmentRequest;
+import api.models.RecurringAppointmentResponse;
+import api.models.RecurringPattern;
+import api.models.StatusChangeRequest;
+import api.models.TestPatient;
 import common.reporting.StepLogger;
 import api.requests.skeleton.Endpoint;
 import api.requests.skeleton.requests.ActionRequester;

@@ -2,7 +2,11 @@ package api.db;
 
 import api.configs.Config;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
 // ПУ-9: SQL-запросы к базе стенда через JDBC.
 // Каждый метод открывает соединение, выполняет один запрос и закрывает соединение (try-with-resources).

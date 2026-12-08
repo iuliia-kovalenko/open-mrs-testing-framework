@@ -2,7 +2,13 @@ package api.requests.steps;
 
 import api.generators.TestDates;
 import io.restassured.specification.RequestSpecification;
-import api.models.*;
+import api.models.EncounterRequest;
+import api.models.EncounterResponse;
+import api.models.ObsRequest;
+import api.models.ObsResponse;
+import api.models.ReferenceRangeResponse;
+import api.models.VisitResponse;
+import api.models.VitalsData;
 import common.reporting.StepLogger;
 import api.requests.skeleton.Endpoint;
 import api.requests.skeleton.requests.ValidatedCrudRequester;
