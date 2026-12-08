@@ -1,5 +1,5 @@
 # Автотесты в CI: сборка и Checkstyle, стенд OpenMRS в Docker, API- и UI-тесты параллельно
-# (JUnit 5, junit-platform.properties), отчёты Allure и покрытия API на GitHub Pages:
+# (JUnit 5, junit-platform.properties), порог покрытия API, отчёты Allure и покрытия API на GitHub Pages:
 # https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
 name: Tests
 
@@ -92,8 +92,15 @@ jobs:
         run: mvn -B test -Dtest='ClinicJourneyUiTest#clinicJourneyInFirefox' -Dbrowser=firefox
 
       - name: Build API coverage report
+        id: coverage
         if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
         run: mvn -B exec:java@swagger-coverage
+
+      # Quality Gate: прогон падает, если покрытие API ниже порогов api.coverage.min.* из pom.xml.
+      # Отчёты сохраняются и публикуются и в этом случае
+      - name: Check API coverage threshold
+        if: ${{ !cancelled() && steps.coverage.outcome == 'success' }}
+        run: mvn -B exec:java@api-coverage-gate
 
       - name: Save Allure results
         if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
