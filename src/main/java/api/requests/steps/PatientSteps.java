@@ -32,18 +32,24 @@ public class PatientSteps {
         });
     }
 
-    // Формирование запроса на регистрацию пациента
-    public static CreatePatientRequest createPatientRequest(String openMrsId) {
+    // Случайные данные человека: имя, фамилия с уникальным окончанием, пол, дата рождения.
+    // Нужны и запросу регистрации через API, и форме регистрации в UI
+    public static PersonRequest createPersonRequest() {
         PersonNameRequest name =
                 RandomModelGenerator.generate(PersonNameRequest.class);
 
         name.setFamilyName(name.getFamilyName() + RandomData.getUniqueSuffix());
 
-        PersonRequest person = PersonRequest.builder()
+        return PersonRequest.builder()
                 .names(List.of(name))
                 .gender(RandomData.getGender())
                 .birthdate(TestDates.birthdateForAge(RandomData.getAge()))
                 .build();
+    }
+
+    // Формирование запроса на регистрацию пациента
+    public static CreatePatientRequest createPatientRequest(String openMrsId) {
+        PersonRequest person = createPersonRequest();
 
         PatientIdentifierRequest identifier = PatientIdentifierRequest.builder()
                 .identifier(openMrsId)

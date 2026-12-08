@@ -18,6 +18,11 @@ public class AppointmentRowElement extends BaseElement {
         element.$$("button").findBy(exactText("Check In")).click();
     }
 
+    // Кнопка «Check out» есть у встречи после отметки о приходе; открывает подтверждение
+    public void checkOut() {
+        element.$$("button").findBy(exactText("Check out")).click();
+    }
+
     // Статус в таблице подписан словами (Scheduled, Checked in, Completed) — берём подпись из enum
     public void shouldHaveStatus(AppointmentStatus status) {
         element.shouldHave(text(status.getLabel()));
