@@ -36,6 +36,7 @@ API-кейсы из тест-плана, которые не автоматиз�
 - После каждого теста созданные данные удаляются полностью: визиты, приёмы, показатели и встречи — SQL-запросами, сам пациент — через API с `purge=true`. Учётные записи, созданные тестом, удаляются через API с `purge=true` вместе с их персоной.
 - Сквозной сценарий E2E-02 дополнительно проверяет записи в базе через JDBC.
 - Приоритет кейса задаётся тегом `@Tag("P0")`; профиль `smoke` запускает кейсы P0.
+- Тесты идут параллельно (JUnit 5, по умолчанию в 4 потока): у каждого теста свои данные, а настройки Selenide задаются один раз для всех потоков. Тест с `@WithProxy` меняет общую настройку прокси, поэтому другие UI-тесты в это время не идут; API-тесты идут.
 
 ![Слои фреймворка](docs/architecture-layers.svg)
 
@@ -53,6 +54,9 @@ API-кейсы из тест-плана, которые не автоматиз�
    ```bash
    mvn test -Psmoke
    ```
+   Тесты идут параллельно в 4 потока, настройки — `src/test/resources/junit-platform.properties`.
+   Другое число потоков — `-Djunit.jupiter.execution.parallel.config.fixed.parallelism=2`,
+   по очереди (для отладки) — `-Djunit.jupiter.execution.parallel.enabled=false`.
 3. Или запустить те же тесты в контейнере:
    ```bash
    docker compose run --rm tests
@@ -75,6 +79,7 @@ API-кейсы из тест-плана, которые не автоматиз�
    По умолчанию браузер находит машину с тестами по адресу `host.docker.internal` (Docker Desktop).
    Если тесты запускаются в контейнере сети стенда, адреса задаются параметрами:
    `-DuiProxyHost=<имя контейнера с тестами> -DuiProxyGatewayHost=gateway`.
+   На Linux имени `host.docker.internal` нет: `-DuiProxyHost=<адрес шлюза сети openmrs_default>`, так запускает CI.
 5. Посмотреть отчёт Allure:
    ```bash
    mvn allure:serve
@@ -93,10 +98,29 @@ API-кейсы из тест-плана, которые не автоматиз�
 
 Full coverage — тесты проверили все варианты метода из описания (коды ответов, параметры), Partial coverage — только часть, Empty coverage — тесты метод не вызывали. Missed request — методы, которые тесты вызывают, но которых нет в описании.
 
+## CI
+
+Workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) (GitHub Actions) запускается на каждый PR в release-ветку (`release/...`) или main, после слияния в них и вручную: Actions → Tests → Run workflow. Кнопка ручного запуска появляется, когда workflow есть в ветке по умолчанию — main.
+
+1. Поднимает стенд и Selenoid (`docker compose up -d`), скачивает образы браузеров и ждёт готовности стенда. Первый запуск стенда создаёт базу, это до 30 минут.
+2. Запускает все API- и UI-тесты в Chrome параллельно, затем E2E-03 в Firefox.
+3. Строит отчёт о покрытии API.
+4. Сохраняет результаты Allure и отчёт о покрытии в артефактах прогона: страница прогона → Artifacts.
+5. Из release-веток и main (после слияния, не из PR) публикует отчёты на GitHub Pages: https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
+   - `allure/` — отчёт Allure последнего прогона с трендами; ветка указана в названии отчёта; хранятся 20 последних прогонов, каждый в `allure/<номер прогона>/`;
+   - `coverage/` — отчёт о покрытии API последнего прогона.
+
+Отчёты публикуются и после упавших тестов, а сам прогон остаётся красным. Значение заголовка `Authorization` в логах и в отчёте Allure скрыто.
+
+GitHub Pages включается один раз, после первой публикации — когда появится ветка `gh-pages` (нужны права администратора репозитория): Settings → Pages → Build and deployment → Source: Deploy from a branch, ветка `gh-pages`, папка `/ (root)`.
+
 ## Структура проекта
 
 ```text
 open-mrs-testing-framework
+├── .github/
+│   ├── pages/index.html           # главная страница отчётов на GitHub Pages
+│   └── workflows/tests.yml        # CI: стенд, тесты, публикация отчётов
 ├── config/
 │   └── browsers.json              # браузеры Selenoid для UI-тестов
 ├── docs/                          # схемы для README
@@ -133,10 +157,12 @@ open-mrs-testing-framework
 │   │       ├── config.properties
 │   │       └── model-comparison.properties
 │   └── test/
-│       └── java/
-│           ├── api/               # тесты: auth, patient, appointment, visit, e2e
-│           ├── base/              # BaseTest: softly и очистка данных
-│           └── ui/                # BaseUiTest: Selenide и Selenoid; UI-тесты
+│       ├── java/
+│       │   ├── api/               # тесты: auth, patient, appointment, visit, e2e
+│       │   ├── base/              # BaseTest: softly и очистка данных
+│       │   └── ui/                # BaseUiTest: Selenide и Selenoid; UI-тесты
+│       └── resources/
+│           └── junit-platform.properties  # параллельный запуск тестов
 ├── docker-compose.yml             # стенд OpenMRS, Selenoid и сервис tests
 ├── swagger-coverage-config.json   # настройки отчёта о покрытии API
 ├── swagger-coverage-logback.xml   # логи утилиты отчёта: только предупреждения и ошибки

@@ -15,6 +15,8 @@ import java.util.Map;
 // UUID справочников: локация, тип идентификатора, тип визита и т. д.
 // По тест-плану (раздел 5.7) их нельзя зашивать в код — получаем запросом.
 // Чтобы не спрашивать сервер в каждом тесте, запоминаем UUID в поле при первом вызове.
+// При параллельном запуске два потока могут запросить один справочник одновременно:
+// это лишний запрос, но не ошибка — оба получат один и тот же UUID.
 public class ReferenceSteps {
     private static String locationUuid;
     private static String identifierTypeUuid;
@@ -22,8 +24,9 @@ public class ReferenceSteps {
     private static String visitTypeUuid;
     private static String vitalsEncounterTypeUuid;
     private static String telephoneAttributeTypeUuid;
-    // Сервисы встреч: название → UUID
-    private static final Map<String, String> appointmentServiceUuids = new HashMap<>();
+    // Сервисы встреч: название → UUID. Карта собирается целиком и только потом записывается в поле:
+    // при параллельном запуске другой поток видит либо null, либо готовую карту, но не заполненную наполовину
+    private static volatile Map<String, String> appointmentServiceUuids;
 
     public static final String OUTPATIENT_CLINIC = "Outpatient Clinic";
     public static final String OUTPATIENT_SERVICE = "Outpatient Department";
@@ -96,14 +99,16 @@ public class ReferenceSteps {
     // Сервисы встреч приходят обычным массивом (без "results") — читаем как AppointmentService[].
     // При первом вызове запоминаем все сервисы сразу
     public static String getAppointmentServiceUuid(String name) {
-        if (appointmentServiceUuids.isEmpty()) {
+        if (appointmentServiceUuids == null) {
             AppointmentService[] services = new SearchRequester(RequestSpecs.adminSpec(),
                     Endpoint.APPOINTMENT_SERVICE, ResponseSpecs.requestReturnsOk())
                     .search(Map.of())
                     .extract().as(AppointmentService[].class);
+            Map<String, String> uuids = new HashMap<>();
             for (AppointmentService service : services) {
-                appointmentServiceUuids.put(service.getName(), service.getUuid());
+                uuids.put(service.getName(), service.getUuid());
             }
+            appointmentServiceUuids = Map.copyOf(uuids);
         }
         String uuid = appointmentServiceUuids.get(name);
         if (uuid == null) {

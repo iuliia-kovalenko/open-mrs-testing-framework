@@ -33,7 +33,8 @@ public class ProxyExtension implements BeforeEachCallback, AfterEachCallback {
     }
 
     // Выполняется после @AfterEach BaseUiTest, то есть после закрытия браузера.
-    // Configuration общая, поэтому прокси выключаем: следующему тесту он не нужен
+    // Configuration общая, поэтому прокси выключаем: следующему тесту он не нужен.
+    // Другие UI-тесты в это время не идут: @WithProxy занимает настройку на запись
     @Override
     public void afterEach(ExtensionContext context) {
         if (withProxy(context)) {

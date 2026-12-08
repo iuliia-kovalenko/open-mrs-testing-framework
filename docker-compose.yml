@@ -107,7 +107,9 @@ services:
     image: aerokube/selenoid:latest
     restart: "unless-stopped"
     environment:
-      DOCKER_API_VERSION: "1.40"
+      # версия Docker API, на которой Selenoid обращается к Docker. Docker 29 на Linux (машины GitHub Actions)
+      # не принимает версии ниже 1.44, а 1.44 работает с Docker 25 и новее
+      DOCKER_API_VERSION: "1.44"
     ports:
       - "4444:4444"
     volumes:

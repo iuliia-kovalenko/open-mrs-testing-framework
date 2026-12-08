@@ -1,0 +1,158 @@
+# Автотесты в CI: стенд OpenMRS в Docker, API- и UI-тесты параллельно (JUnit 5, junit-platform.properties),
+# отчёты Allure и покрытия API на GitHub Pages: https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
+name: Tests
+
+on:
+  # PR в release-ветку или main: прогон до слияния, отчёты — в артефактах прогона
+  pull_request:
+    branches: [ main, 'release/**' ]
+  # слияние в release-ветку или main: прогон и публикация отчётов
+  push:
+    branches: [ main, 'release/**' ]
+  # ручной запуск: вкладка Actions → Tests → Run workflow
+  # (кнопка появляется, когда этот файл есть в ветке по умолчанию — main)
+  workflow_dispatch:
+
+# Новый коммит в PR отменяет прогон предыдущего. Прогоны release-веток и main не отменяются: их отчёты публикуются
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    # первый запуск стенда создаёт базу (до 30 минут), прогон тестов — несколько минут
+    timeout-minutes: 60
+    outputs:
+      # тесты запускались (прошли или упали) — есть что публиковать
+      tests-ran: ${{ steps.tests.outcome == 'success' || steps.tests.outcome == 'failure' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Start OpenMRS stand and Selenoid
+        run: docker compose up -d
+
+      # Selenoid запускает только скачанные образы браузеров; скачиваем, пока стенд создаёт базу
+      - name: Pull browser images
+        run: |
+          scripts/pull-browser-images.sh
+          BROWSER=firefox scripts/pull-browser-images.sh
+
+      - name: Wait for the stand
+        id: stand
+        run: scripts/wait-for-stand.sh http://localhost/openmrs/ws/rest/v1/session 1800
+
+      # Прокси Selenide (тесты с @WithProxy) работает в JVM тестов, а браузер — в контейнере Selenoid.
+      # На Linux имени host.docker.internal нет, поэтому браузеру нужен адрес машины CI в сети стенда —
+      # шлюз сети openmrs_default
+      - name: Run API and UI tests in Chrome
+        id: tests
+        run: |
+          PROXY_HOST=$(docker network inspect openmrs_default --format '{{ (index .IPAM.Config 0).Gateway }}')
+          mvn -B test -DuiProxyHost="$PROXY_HOST"
+
+      # Сквозной сценарий в Firefox (E2E-03). Запускается, даже если в прогоне выше упали тесты
+      - name: Run E2E-03 in Firefox
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        run: mvn -B test -Dtest='ClinicJourneyUiTest#clinicJourneyInFirefox' -Dbrowser=firefox
+
+      - name: Build API coverage report
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        run: mvn -B exec:java@swagger-coverage
+
+      - name: Save Allure results
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results
+          path: target/allure-results
+
+      # Только HTML: в target/swagger-coverage-output и swagger-coverage-results.json записан заголовок Authorization
+      - name: Save API coverage report
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: swagger-coverage
+          path: target/swagger-coverage-report.html
+
+      - name: Stand logs on failure
+        if: ${{ failure() }}
+        run: docker compose logs --tail=200 backend gateway selenoid
+
+  # Публикация отчётов на GitHub Pages (ветка gh-pages): только из release-веток и main (не из PR),
+  # в том числе после упавших тестов. Ветка прогона указана в названии отчёта Allure
+  publish:
+    needs: tests
+    if: >-
+      ${{ !cancelled() && needs.tests.outputs.tests-ran == 'true'
+      && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      # запись в ветку gh-pages
+      contents: write
+    # публикации идут по очереди, чтобы не затереть друг друга
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      # из репозитория нужна только главная страница сайта
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/pages
+
+      - name: Download Allure results
+        uses: actions/download-artifact@v8
+        with:
+          name: allure-results
+          path: allure-results
+
+      - name: Download API coverage report
+        uses: actions/download-artifact@v8
+        with:
+          name: swagger-coverage
+          path: coverage
+
+      # Уже опубликованные отчёты: из них берётся история Allure (тренды по прогонам).
+      # При первой публикации ветки gh-pages ещё нет, шаг завершится ошибкой — это нормально
+      - name: Load published reports
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      # Главная страница и свежий отчёт о покрытии кладутся к опубликованным отчётам:
+      # следующий шаг копирует папку gh-pages целиком и добавляет к ней новый отчёт Allure
+      - name: Add start page and API coverage report
+        run: |
+          mkdir -p gh-pages/coverage
+          cp .github/pages/index.html gh-pages/index.html
+          cp coverage/swagger-coverage-report.html gh-pages/coverage/index.html
+
+      # Отчёт Allure с историей: allure/<номер прогона>/, allure/ открывает последний; хранятся 20 последних
+      - name: Build Allure report
+        uses: simple-elf/allure-report-action@v1.15
+        with:
+          gh_pages: gh-pages
+          allure_history: allure-history
+          allure_results: allure-results
+          subfolder: allure
+          keep_reports: 20
+          report_name: 'OpenMRS autotests: ${{ github.ref_name }}'
+
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-history
