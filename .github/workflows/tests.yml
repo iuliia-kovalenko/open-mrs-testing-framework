@@ -50,7 +50,7 @@ jobs:
   tests:
     needs: build
     runs-on: ubuntu-latest
-    # первый запуск стенда создаёт базу (до 30 минут), прогон тестов — несколько минут
+    # без кеша стенд создаёт базу (10–20 минут), с кешем поднимается за несколько минут; тесты — несколько минут
     timeout-minutes: 60
     outputs:
       # тесты запускались (прошли или упали) — есть что публиковать
@@ -71,14 +71,52 @@ jobs:
           java-version: '21'
           cache: maven
 
+      # Кеш стенда: база и данные OpenMRS сразу после первого запуска, без данных тестов.
+      # Первый запуск создаёт базу (10–20 минут), с кешем стенд поднимается за несколько минут.
+      # Ключ — точные версии (digest) образов backend и db и docker-compose.yml: вышел новый образ — база создаётся заново
+      - name: Pull stand images
+        id: images
+        run: |
+          docker compose pull --quiet
+          DIGESTS=$(docker compose config --images backend db | xargs docker image inspect --format '{{index .RepoDigests 0}}')
+          echo "digest=$(echo "$DIGESTS" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore stand data from cache
+        id: stand-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .stand-cache
+          key: stand-${{ steps.images.outputs.digest }}-${{ hashFiles('docker-compose.yml') }}
+
       - name: Start OpenMRS stand and Selenoid
-        run: docker compose up -d
+        env:
+          CACHE_HIT: ${{ steps.stand-cache.outputs.cache-hit }}
+        run: |
+          if [ "$CACHE_HIT" = true ]; then scripts/stand-data.sh restore .stand-cache; fi
+          docker compose up -d
 
       # Selenoid запускает только скачанные образы браузеров; скачиваем, пока стенд создаёт базу
       - name: Pull browser images
         run: |
           scripts/pull-browser-images.sh
           BROWSER=firefox scripts/pull-browser-images.sh
+
+      # Кеша нет: дождаться, пока стенд создаст базу, и сохранить её до тестов. Для целостной копии
+      # backend и db останавливаются, затем запускаются снова — их готовности ждёт следующий шаг
+      - name: Save stand data for the cache
+        if: ${{ steps.stand-cache.outputs.cache-hit != 'true' }}
+        run: |
+          scripts/wait-for-stand.sh http://localhost/openmrs/ws/rest/v1/session 1800
+          docker compose stop backend db
+          scripts/stand-data.sh save .stand-cache
+          docker compose start db backend
+
+      - name: Save stand cache
+        if: ${{ steps.stand-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: .stand-cache
+          key: ${{ steps.stand-cache.outputs.cache-primary-key }}
 
       - name: Wait for the stand
         id: stand
