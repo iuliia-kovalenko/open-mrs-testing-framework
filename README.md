@@ -112,11 +112,12 @@ mvn checkstyle:check
 
 Workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) (GitHub Actions) запускается на каждый PR в release-ветку (`release/...`) или main, после слияния в них и вручную: Actions → Tests → Run workflow. Кнопка ручного запуска появляется, когда workflow есть в ветке по умолчанию — main.
 
-1. Поднимает стенд и Selenoid (`docker compose up -d`), скачивает образы браузеров и ждёт готовности стенда. Первый запуск стенда создаёт базу, это до 30 минут.
-2. Запускает все API- и UI-тесты в Chrome параллельно, затем E2E-03 в Firefox.
-3. Строит отчёт о покрытии API.
-4. Сохраняет результаты Allure и отчёт о покрытии в артефактах прогона: страница прогона → Artifacts.
-5. Из release-веток и main (после слияния, не из PR) публикует отчёты на GitHub Pages: https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
+1. Собирает код и проверяет его Checkstyle. Если сборка или проверка упала, тесты не запускаются.
+2. Поднимает стенд и Selenoid (`docker compose up -d`), скачивает образы браузеров и ждёт готовности стенда. Первый запуск стенда создаёт базу, это до 30 минут.
+3. Запускает все API- и UI-тесты в Chrome параллельно, затем E2E-03 в Firefox.
+4. Строит отчёт о покрытии API.
+5. Сохраняет результаты Allure и отчёт о покрытии в артефактах прогона: страница прогона → Artifacts.
+6. Из release-веток и main (после слияния, не из PR) публикует отчёты на GitHub Pages: https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
    - `allure/` — отчёт Allure последнего прогона с трендами; ветка указана в названии отчёта; хранятся 20 последних прогонов, каждый в `allure/<номер прогона>/`;
    - `coverage/` — отчёт о покрытии API последнего прогона.
 

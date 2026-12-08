@@ -1,5 +1,6 @@
-# Автотесты в CI: стенд OpenMRS в Docker, API- и UI-тесты параллельно (JUnit 5, junit-platform.properties),
-# отчёты Allure и покрытия API на GitHub Pages: https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
+# Автотесты в CI: сборка и Checkstyle, стенд OpenMRS в Docker, API- и UI-тесты параллельно
+# (JUnit 5, junit-platform.properties), отчёты Allure и покрытия API на GitHub Pages:
+# https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
 name: Tests
 
 on:
@@ -22,7 +23,31 @@ permissions:
   contents: read
 
 jobs:
+  # Быстрые проверки кода до тестов: при ошибке прогон падает за пару минут, стенд не поднимается
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # сборка: компилируется код фреймворка и тестов
+      - name: Compile
+        run: mvn -B test-compile
+
+      # статический анализ: правила в checkstyle.xml. Выполняется и после ошибки сборки — видны обе проблемы
+      - name: Checkstyle
+        if: ${{ !cancelled() }}
+        run: mvn -B checkstyle:check
+
   tests:
+    needs: build
     runs-on: ubuntu-latest
     # первый запуск стенда создаёт базу (до 30 минут), прогон тестов — несколько минут
     timeout-minutes: 60
