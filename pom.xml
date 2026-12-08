@@ -163,6 +163,28 @@
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
+            <!-- mvn checkstyle:check — проверка кода по правилам checkstyle.xml (main и test).
+                 В CI выполняется до тестов: при нарушениях прогон падает, стенд не поднимается -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <configuration>
+                    <configLocation>checkstyle.xml</configLocation>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                    <consoleOutput>true</consoleOutput>
+                    <failOnViolation>true</failOnViolation>
+                    <violationSeverity>warning</violationSeverity>
+                </configuration>
+                <dependencies>
+                    <!-- версия самого Checkstyle: у плагина по умолчанию старая, без поддержки синтаксиса Java 21 -->
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>14.5.0</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
             <!-- mvn allure:serve — открыть отчёт, mvn allure:report — собрать отчёт в target/site -->
             <plugin>
                 <groupId>io.qameta.allure</groupId>

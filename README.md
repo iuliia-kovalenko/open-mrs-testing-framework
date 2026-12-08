@@ -98,6 +98,16 @@ API-кейсы из тест-плана, которые не автоматиз�
 
 Full coverage — тесты проверили все варианты метода из описания (коды ответов, параметры), Partial coverage — только часть, Empty coverage — тесты метод не вызывали. Missed request — методы, которые тесты вызывают, но которых нет в описании.
 
+## Проверка кода
+
+Checkstyle проверяет код фреймворка и тестов по правилам `checkstyle.xml`: импорты без `*` и без лишних, имена классов, методов и переменных, скобки у `if` и `for`, частые ошибки (`==` для строк, пустой `catch`, `equals` без `hashCode`), длина строки до 150 символов.
+
+```bash
+mvn checkstyle:check
+```
+
+Нарушения выводятся в консоль с файлом и строкой. В CI эта проверка выполняется до тестов.
+
 ## CI
 
 Workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) (GitHub Actions) запускается на каждый PR в release-ветку (`release/...`) или main, после слияния в них и вручную: Actions → Tests → Run workflow. Кнопка ручного запуска появляется, когда workflow есть в ветке по умолчанию — main.
@@ -163,6 +173,7 @@ open-mrs-testing-framework
 │       │   └── ui/                # BaseUiTest: Selenide и Selenoid; UI-тесты
 │       └── resources/
 │           └── junit-platform.properties  # параллельный запуск тестов
+├── checkstyle.xml                 # правила Checkstyle
 ├── docker-compose.yml             # стенд OpenMRS, Selenoid и сервис tests
 ├── swagger-coverage-config.json   # настройки отчёта о покрытии API
 ├── swagger-coverage-logback.xml   # логи утилиты отчёта: только предупреждения и ошибки
