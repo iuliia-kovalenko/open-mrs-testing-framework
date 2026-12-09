@@ -41,6 +41,7 @@ public class BaseUiTest extends BaseTest {
         Configuration.baseUrl = Config.getProperty("uiBaseUrl");
         Configuration.browser = Config.getProperty("browser");
         Configuration.browserSize = Config.getProperty("browserSize");
+        Configuration.timeout = Long.parseLong(Config.getProperty("uiTimeout"));
 
         // VNC — смотреть браузер в Selenoid UI (http://localhost:6567), log — логи браузера там же
         Configuration.browserCapabilities.setCapability("selenoid:options",
