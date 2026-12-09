@@ -109,6 +109,13 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
         return this;
     }
 
+    public PatientChartPage checkVitalsFormValues(double temperature, double weight, double height) {
+        StepLogger.log("Проверить, что температура, вес и рост остались в форме показателей", () -> {
+            vitalsForm().shouldHaveValues(format(temperature), format(weight), format(height));
+        });
+        return this;
+    }
+
     // Последние показатели — первая строка таблиц Vitals и Biometrics
     public PatientChartPage checkVitals(double temperature) {
         StepLogger.log("Проверить температуру " + format(temperature) + " в блоке Vitals", () -> {
