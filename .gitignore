@@ -41,3 +41,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Данные стенда для кеша CI (scripts/stand-data.sh) ###
+.stand-cache/

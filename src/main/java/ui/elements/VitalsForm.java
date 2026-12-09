@@ -35,6 +35,11 @@ public class VitalsForm extends BaseElement {
         weight().shouldHave(exactValue(weight));
     }
 
+    public void shouldHaveValues(String temperature, String weight, String height) {
+        shouldHaveValues(temperature, weight);
+        height().shouldHave(exactValue(height));
+    }
+
     private SelenideElement temperature() {
         return find("input[id$='-temperature']");
     }

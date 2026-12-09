@@ -1,6 +1,10 @@
 package api.db;
 
-import api.db.rows.*;
+import api.db.rows.AppointmentRow;
+import api.db.rows.PatientIdentifierRow;
+import api.db.rows.PersonNameRow;
+import api.db.rows.PersonRow;
+import api.db.rows.VisitRow;
 
 // Чтение строк таблиц в модели. Названия столбцов — только здесь, в тестах их нет.
 // Столбцы должны совпадать с SELECT соответствующего запроса из DbQueries.

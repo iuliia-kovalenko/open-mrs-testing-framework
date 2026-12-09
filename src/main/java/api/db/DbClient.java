@@ -2,18 +2,28 @@ package api.db;
 
 import api.configs.Config;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
 // ПУ-9: SQL-запросы к базе стенда через JDBC.
 // Каждый метод открывает соединение, выполняет один запрос и закрывает соединение (try-with-resources).
 // Значения подставляются через «?» (PreparedStatement), а не склейкой строк — так нет SQL-инъекций.
 public class DbClient {
 
+    // READ COMMITTED вместо уровня по умолчанию (REPEATABLE READ): запросы тестов не блокируют «промежутки» индексов.
+    // Иначе DELETE очистки блокирует промежуток в конце индекса obs по пациенту, куда сервер в соседнем потоке
+    // вставляет показатели нового пациента, а сам ждёт строку, которую этот сервер ещё не сохранил.
+    // MariaDB видит взаимное ожидание (deadlock) и обрывает запрос сервера: тест соседа получает 500
     private static Connection connect() throws SQLException {
-        return DriverManager.getConnection(
+        Connection connection = DriverManager.getConnection(
                 Config.getProperty("db.url"),
                 Config.getProperty("db.user"),
                 Config.getProperty("db.password"));
+        connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+        return connection;
     }
 
     // Количество строк, которые вернул запрос

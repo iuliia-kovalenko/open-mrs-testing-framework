@@ -14,6 +14,11 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- какие теги запускать; профиль smoke подставляет P0 -->
         <groups></groups>
+        <!-- Порог покрытия API в процентах (mvn exec:java@api-coverage-gate), равен текущему покрытию с округлением вниз:
+             методы — 35 из 39 (89,7%), условия — 116 из 231 (50,2%). Покрытие не должно снижаться;
+             новые тесты подняли покрытие — подними порог. Разово можно задать -Dapi.coverage.min.operations=... -->
+        <api.coverage.min.operations>89</api.coverage.min.operations>
+        <api.coverage.min.conditions>50</api.coverage.min.conditions>
     </properties>
 
     <dependencyManagement>
@@ -163,6 +168,28 @@
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
+            <!-- mvn checkstyle:check — проверка кода по правилам checkstyle.xml (main и test).
+                 В CI выполняется до тестов: при нарушениях прогон падает, стенд не поднимается -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <configuration>
+                    <configLocation>checkstyle.xml</configLocation>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                    <consoleOutput>true</consoleOutput>
+                    <failOnViolation>true</failOnViolation>
+                    <violationSeverity>warning</violationSeverity>
+                </configuration>
+                <dependencies>
+                    <!-- версия самого Checkstyle: у плагина по умолчанию старая, без поддержки синтаксиса Java 21 -->
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>14.5.0</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
             <!-- mvn allure:serve — открыть отчёт, mvn allure:report — собрать отчёт в target/site -->
             <plugin>
                 <groupId>io.qameta.allure</groupId>
@@ -206,6 +233,22 @@
                                 <argument>target/swagger-coverage-output</argument>
                                 <argument>-c</argument>
                                 <argument>swagger-coverage-config.json</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- mvn exec:java@api-coverage-gate — Quality Gate после отчёта: сборка падает,
+                         если покрытие ниже порогов api.coverage.min.* (итоги — target/swagger-coverage-results.json) -->
+                    <execution>
+                        <id>api-coverage-gate</id>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>common.reporting.ApiCoverageGate</mainClass>
+                            <arguments>
+                                <argument>target/swagger-coverage-results.json</argument>
+                                <argument>${api.coverage.min.operations}</argument>
+                                <argument>${api.coverage.min.conditions}</argument>
                             </arguments>
                         </configuration>
                     </execution>

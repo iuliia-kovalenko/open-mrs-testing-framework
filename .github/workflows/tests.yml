@@ -1,0 +1,307 @@
+# Автотесты в CI: сборка и Checkstyle, стенд OpenMRS в Docker, API- и UI-тесты параллельно
+# (JUnit 5, junit-platform.properties), порог покрытия API, отчёты Allure и покрытия API на GitHub Pages,
+# сообщение об итогах в Telegram. Отчёты:
+# https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
+name: Tests
+
+on:
+  # PR в release-ветку или main: прогон до слияния, отчёты — в артефактах прогона
+  pull_request:
+    branches: [ main, 'release/**' ]
+  # слияние в release-ветку или main: прогон и публикация отчётов
+  push:
+    branches: [ main, 'release/**' ]
+  # ручной запуск: вкладка Actions → Tests → Run workflow
+  # (кнопка появляется, когда этот файл есть в ветке по умолчанию — main)
+  workflow_dispatch:
+
+# Новый коммит в PR отменяет прогон предыдущего. Прогоны release-веток и main не отменяются: их отчёты публикуются
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Быстрые проверки кода до тестов: при ошибке прогон падает за пару минут, стенд не поднимается
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # сборка: компилируется код фреймворка и тестов
+      - name: Compile
+        run: mvn -B test-compile
+
+      # статический анализ: правила в checkstyle.xml. Выполняется и после ошибки сборки — видны обе проблемы
+      - name: Checkstyle
+        if: ${{ !cancelled() }}
+        run: mvn -B checkstyle:check
+
+  tests:
+    needs: build
+    runs-on: ubuntu-latest
+    # без кеша стенд создаёт базу (10–20 минут), с кешем поднимается за несколько минут; тесты — несколько минут
+    timeout-minutes: 60
+    outputs:
+      # тесты запускались (прошли или упали) — есть что публиковать
+      tests-ran: ${{ steps.tests.outcome == 'success' || steps.tests.outcome == 'failure' }}
+      # итоги для сообщения в Telegram (job notify)
+      passed: ${{ steps.summary.outputs.passed }}
+      failed: ${{ steps.summary.outputs.failed }}
+      skipped: ${{ steps.summary.outputs.skipped }}
+      coverage: ${{ steps.summary.outputs.coverage }}
+      coverage-gate: ${{ steps.gate.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Кеш стенда: база и данные OpenMRS сразу после первого запуска, без данных тестов.
+      # Первый запуск создаёт базу (10–20 минут), с кешем стенд поднимается за несколько минут.
+      # Ключ — точные версии (digest) образов backend и db и docker-compose.yml: вышел новый образ — база создаётся заново
+      - name: Pull stand images
+        id: images
+        run: |
+          docker compose pull --quiet
+          DIGESTS=$(docker compose config --images backend db | xargs docker image inspect --format '{{index .RepoDigests 0}}')
+          echo "digest=$(echo "$DIGESTS" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore stand data from cache
+        id: stand-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .stand-cache
+          key: stand-${{ steps.images.outputs.digest }}-${{ hashFiles('docker-compose.yml') }}
+
+      - name: Start OpenMRS stand and Selenoid
+        env:
+          CACHE_HIT: ${{ steps.stand-cache.outputs.cache-hit }}
+        run: |
+          if [ "$CACHE_HIT" = true ]; then scripts/stand-data.sh restore .stand-cache; fi
+          docker compose up -d
+
+      # Selenoid запускает только скачанные образы браузеров; скачиваем, пока стенд создаёт базу
+      - name: Pull browser images
+        run: |
+          scripts/pull-browser-images.sh
+          BROWSER=firefox scripts/pull-browser-images.sh
+
+      # Кеша нет: дождаться, пока стенд создаст базу, и сохранить её до тестов. Для целостной копии
+      # backend и db останавливаются, затем запускаются снова — их готовности ждёт следующий шаг
+      - name: Save stand data for the cache
+        if: ${{ steps.stand-cache.outputs.cache-hit != 'true' }}
+        run: |
+          scripts/wait-for-stand.sh http://localhost/openmrs/ws/rest/v1/session 1800
+          docker compose stop backend db
+          scripts/stand-data.sh save .stand-cache
+          docker compose start db backend
+
+      - name: Save stand cache
+        if: ${{ steps.stand-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: .stand-cache
+          key: ${{ steps.stand-cache.outputs.cache-primary-key }}
+
+      - name: Wait for the stand
+        id: stand
+        run: scripts/wait-for-stand.sh http://localhost/openmrs/ws/rest/v1/session 1800
+
+      # Прокси Selenide (тесты с @WithProxy) работает в JVM тестов, а браузер — в контейнере Selenoid.
+      # На Linux имени host.docker.internal нет, поэтому браузеру нужен адрес машины CI в сети стенда —
+      # шлюз сети openmrs_default
+      - name: Run API and UI tests in Chrome
+        id: tests
+        run: |
+          PROXY_HOST=$(docker network inspect openmrs_default --format '{{ (index .IPAM.Config 0).Gateway }}')
+          mvn -B test -DuiProxyHost="$PROXY_HOST"
+
+      # Сквозной сценарий в Firefox (E2E-03). Запускается, даже если в прогоне выше упали тесты
+      - name: Run E2E-03 in Firefox
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        run: mvn -B test -Dtest='ClinicJourneyUiTest#clinicJourneyInFirefox' -Dbrowser=firefox
+
+      - name: Build API coverage report
+        id: coverage
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        run: mvn -B exec:java@swagger-coverage
+
+      # Quality Gate: прогон падает, если покрытие API ниже порогов api.coverage.min.* из pom.xml.
+      # Отчёты сохраняются и публикуются и в этом случае
+      - name: Check API coverage threshold
+        id: gate
+        if: ${{ !cancelled() && steps.coverage.outcome == 'success' }}
+        run: mvn -B exec:java@api-coverage-gate
+
+      # Итоги для сообщения в Telegram. По одному результату на тест: E2E-03 пропускается в Chrome
+      # и запускается в Firefox, берётся последний результат
+      - name: Summarize results
+        id: summary
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        run: |
+          if compgen -G 'target/allure-results/*-result.json' > /dev/null; then
+            jq -s -r 'group_by(.historyId) | map(max_by(.stop))
+              | "passed=\(map(select(.status == "passed")) | length)",
+                "failed=\(map(select(.status == "failed" or .status == "broken")) | length)",
+                "skipped=\(map(select(.status == "skipped")) | length)"' \
+              target/allure-results/*-result.json >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f target/swagger-coverage-results.json ]; then
+            jq -r '.coverageOperationMap.counter as $o | .conditionCounter as $c
+              | "coverage=методы \($o.full + $o.party) из \($o.all), условия \($c.covered) из \($c.all)"' \
+              target/swagger-coverage-results.json >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save Allure results
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results
+          path: target/allure-results
+
+      # Только HTML: в target/swagger-coverage-output и swagger-coverage-results.json записан заголовок Authorization
+      - name: Save API coverage report
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: swagger-coverage
+          path: target/swagger-coverage-report.html
+
+      - name: Stand logs on failure
+        if: ${{ failure() }}
+        run: docker compose logs --tail=200 backend gateway selenoid
+
+      # Последний deadlock в базе: какие две транзакции и на каких строках заблокировали друг друга.
+      # Сервер в этом случае отвечает 500 «Deadlock found when trying to get lock»
+      - name: Database deadlock on failure
+        if: ${{ failure() && steps.stand.outcome == 'success' }}
+        run: |
+          docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SHOW ENGINE INNODB STATUS\G"' \
+            | sed -n '/LATEST DETECTED DEADLOCK/,/^TRANSACTIONS$/p'
+
+  # Публикация отчётов на GitHub Pages (ветка gh-pages): только из release-веток и main (не из PR),
+  # в том числе после упавших тестов. Ветка прогона указана в названии отчёта Allure
+  publish:
+    needs: tests
+    if: >-
+      ${{ !cancelled() && needs.tests.outputs.tests-ran == 'true'
+      && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      # запись в ветку gh-pages
+      contents: write
+    # публикации идут по очереди, чтобы не затереть друг друга
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      # из репозитория нужна только главная страница сайта
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/pages
+
+      - name: Download Allure results
+        uses: actions/download-artifact@v8
+        with:
+          name: allure-results
+          path: allure-results
+
+      - name: Download API coverage report
+        uses: actions/download-artifact@v8
+        with:
+          name: swagger-coverage
+          path: coverage
+
+      # Уже опубликованные отчёты: из них берётся история Allure (тренды по прогонам).
+      # При первой публикации ветки gh-pages ещё нет, шаг завершится ошибкой — это нормально
+      - name: Load published reports
+        uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      # Главная страница и свежий отчёт о покрытии кладутся к опубликованным отчётам:
+      # следующий шаг копирует папку gh-pages целиком и добавляет к ней новый отчёт Allure
+      - name: Add start page and API coverage report
+        run: |
+          mkdir -p gh-pages/coverage
+          cp .github/pages/index.html gh-pages/index.html
+          cp coverage/swagger-coverage-report.html gh-pages/coverage/index.html
+
+      # Отчёт Allure с историей: allure/<номер прогона>/, allure/ открывает последний; хранятся 20 последних
+      - name: Build Allure report
+        uses: simple-elf/allure-report-action@v1.15
+        with:
+          gh_pages: gh-pages
+          allure_history: allure-history
+          allure_results: allure-results
+          subfolder: allure
+          keep_reports: 20
+          report_name: 'OpenMRS autotests: ${{ github.ref_name }}'
+
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-history
+
+  # Сообщение в Telegram об итогах прогона: статус, тесты, покрытие API и ссылки на прогон, Allure и отчёт о покрытии.
+  # Нужны секреты репозитория TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID (README, раздел CI); без них сообщение только в логе
+  notify:
+    needs: [ build, tests, publish ]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # из репозитория нужен только скрипт отправки
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+
+      # Название PR и сообщение коммита передаются через env, а не подставляются в скрипт:
+      # текст из них не выполнится как команда. Ошибка отправки не делает прогон красным
+      - name: Send Telegram message
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # необязательный: id темы в группе с темами
+          TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
+          RESULT: >-
+            ${{ needs.build.result == 'success' && needs.tests.result == 'success'
+            && needs.publish.result != 'failure' && 'success' || 'failure' }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          PASSED: ${{ needs.tests.outputs.passed }}
+          FAILED: ${{ needs.tests.outputs.failed }}
+          SKIPPED: ${{ needs.tests.outputs.skipped }}
+          COVERAGE: ${{ needs.tests.outputs.coverage }}
+          COVERAGE_GATE: ${{ needs.tests.outputs.coverage-gate }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.event_name == 'pull_request' && format('{0} → {1}', github.head_ref, github.base_ref) || github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: scripts/notify-telegram.sh
