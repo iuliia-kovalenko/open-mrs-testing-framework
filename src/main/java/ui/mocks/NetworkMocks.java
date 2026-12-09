@@ -7,7 +7,9 @@ import common.reporting.StepLogger;
 import org.openqa.selenium.remote.http.Contents;
 import org.openqa.selenium.remote.http.HttpResponse;
 
-import static com.codeborne.selenide.proxy.RequestMatchers.urlEndsWith;
+import java.net.URI;
+
+import static com.codeborne.selenide.proxy.RequestMatchers.urlMatcher;
 
 // ПУ-8: подмена ответа сервера через прокси Selenide. Работает только в тесте с @WithProxy.
 // Подменённый запрос до сервера не доходит: прокси сам отвечает браузеру заданным кодом и телом.
@@ -16,14 +18,16 @@ public class NetworkMocks {
     private NetworkMocks() {
     }
 
-    // На запрос method, адрес которого заканчивается на urlEnd (например "/appointment"), ответить status с телом body
+    // На запрос method, путь которого заканчивается на urlEnd (например "/appointment"), ответить status с телом body
     public static void respondWith(HttpMethod method, String urlEnd, int status, String body) {
         StepLogger.log("Подменить ответ на " + method + " " + urlEnd + ": " + status, () -> {
             // Content-Type как у настоящего ответа сервера: без него интерфейс не разбирает тело ошибки
-            mocker().mockResponse(method + " " + urlEnd, urlEndsWith(method, urlEnd), () -> new HttpResponse()
-                    .setStatus(status)
-                    .setHeader("Content-Type", "application/json;charset=UTF-8")
-                    .setContent(Contents.utf8String(body)));
+            mocker().mockResponse(method + " " + urlEnd,
+                    urlMatcher(method, url -> URI.create(url).getPath().endsWith(urlEnd)),
+                    () -> new HttpResponse()
+                            .setStatus(status)
+                            .setHeader("Content-Type", "application/json;charset=UTF-8")
+                            .setContent(Contents.utf8String(body)));
         });
     }
 
