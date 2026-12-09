@@ -186,6 +186,14 @@ jobs:
         if: ${{ failure() }}
         run: docker compose logs --tail=200 backend gateway selenoid
 
+      # Последний deadlock в базе: какие две транзакции и на каких строках заблокировали друг друга.
+      # Сервер в этом случае отвечает 500 «Deadlock found when trying to get lock»
+      - name: Database deadlock on failure
+        if: ${{ failure() && steps.stand.outcome == 'success' }}
+        run: |
+          docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SHOW ENGINE INNODB STATUS\G"' \
+            | sed -n '/LATEST DETECTED DEADLOCK/,/^TRANSACTIONS$/p'
+
   # Публикация отчётов на GitHub Pages (ветка gh-pages): только из release-веток и main (не из PR),
   # в том числе после упавших тестов. Ветка прогона указана в названии отчёта Allure
   publish:

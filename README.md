@@ -141,6 +141,8 @@ Workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) (GitHub Ac
 
 Отчёты публикуются и после упавших тестов или порога покрытия, а сам прогон остаётся красным. Значение заголовка `Authorization` в логах и в отчёте Allure скрыто.
 
+Если тесты упали, в конце джобы `tests` печатаются логи стенда и отчёт MariaDB о последнем deadlock (шаг «Database deadlock on failure»): какие две транзакции заблокировали друг друга. Сервер в этом случае отвечает 500 `Deadlock found when trying to get lock`.
+
 GitHub Pages включается один раз, после первой публикации — когда появится ветка `gh-pages` (нужны права администратора репозитория): Settings → Pages → Build and deployment → Source: Deploy from a branch, ветка `gh-pages`, папка `/ (root)`.
 
 ### Уведомление в Telegram
