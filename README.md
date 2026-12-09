@@ -141,7 +141,9 @@ Workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) (GitHub Ac
 
 Отчёты публикуются и после упавших тестов или порога покрытия, а сам прогон остаётся красным. Значение заголовка `Authorization` в логах и в отчёте Allure скрыто.
 
-Если тесты упали, в конце джобы `tests` печатаются логи стенда и отчёт MariaDB о последнем deadlock (шаг «Database deadlock on failure»): какие две транзакции заблокировали друг друга. Сервер в этом случае отвечает 500 `Deadlock found when trying to get lock`.
+Если тесты упали, в конце джобы `tests` печатаются логи стенда и отчёт MariaDB о последнем deadlock (шаг «Database deadlock on failure»): какие две транзакции заблокировали друг друга. Сервер в этом случае отвечает 500 `Deadlock found when trying to get lock`. Номер в строке `WE ROLL BACK TRANSACTION` у MariaDB 10.11 может не совпадать с прерванной транзакцией: какой запрос прервали, видно по тому, какой тест получил 500.
+
+Так был найден deadlock между SQL-очисткой одного теста и сохранением показателей (`POST /encounter`) в соседнем потоке. Поэтому `DbClient` открывает соединения с уровнем изоляции READ COMMITTED: запросы тестов не блокируют промежутки индексов, куда сервер вставляет новые строки.
 
 GitHub Pages включается один раз, после первой публикации — когда появится ветка `gh-pages` (нужны права администратора репозитория): Settings → Pages → Build and deployment → Source: Deploy from a branch, ветка `gh-pages`, папка `/ (root)`.
 
