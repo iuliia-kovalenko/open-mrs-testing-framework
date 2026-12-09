@@ -1,16 +1,20 @@
 package ui.pages;
 
-import com.codeborne.selenide.SelenideElement;
+import api.models.AppointmentStatus;
+import com.codeborne.selenide.ElementsCollection;
 import common.reporting.StepLogger;
 
 import static com.codeborne.selenide.Condition.exactText;
-import static com.codeborne.selenide.Condition.visible;
-import static com.codeborne.selenide.Selenide.$;
+import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Selenide.$$;
 
+// Карта пациента, вкладка «Appointments»: встречи пациента — предстоящие, сегодня и прошедшие
 public class PatientAppointmentsPage extends BasePage<PatientAppointmentsPage> {
 
     private final String patientUuid;
+
+    private final ElementsCollection periodButtons = $$(".cds--content-switcher-btn");
+    private final ElementsCollection appointmentRows = $$("[class*='patient-appointments-table__table'] tbody tr");
 
     public PatientAppointmentsPage(String patientUuid) {
         this.patientUuid = patientUuid;
@@ -18,25 +22,19 @@ public class PatientAppointmentsPage extends BasePage<PatientAppointmentsPage> {
 
     @Override
     public String url() {
-        return "/patient/" + patientUuid + "/chart/appointments";
+        return "/patient/" + patientUuid + "/chart/Appointments";
     }
 
     @Override
     protected String pageName() {
-        return "встречи в карте пациента";
+        return "вкладку Appointments карты пациента";
     }
 
-    public PatientAppointmentsPage scheduleForToday(String location, String service) {
-        StepLogger.log("Записать пациента на сегодня в " + service, () -> {
-            $$("button").filter(visible).findBy(exactText("Add")).click();
-            SelenideElement form = $("#service").closest("form");
-            form.$("#location").selectOption(location);
-            form.$("#service").selectOption(service);
-            form.$("#appointmentType").selectOption("Scheduled");
-            form.$("#time-picker").setValue("10:00");
-            form.$("#time-picker-select-1").selectOption("AM");
-            form.$("#duration").setValue("30");
-            form.$$("button[type='submit']").findBy(exactText("Save and close")).click();
+    // Встреча на сегодня — в переключателе «Today»
+    public PatientAppointmentsPage checkTodayAppointment(String service, AppointmentStatus status) {
+        StepLogger.log("Проверить встречу на сегодня: " + service + ", статус " + status.getLabel(), () -> {
+            periodButtons.findBy(exactText("Today")).click();
+            appointmentRows.findBy(text(service)).shouldHave(text(status.getLabel()));
         });
         return this;
     }

@@ -1,0 +1,12 @@
+{
+  "writers": {
+    "html": {
+      "locale": "en",
+      "numberFormat": "0.#",
+      "filename": "target/swagger-coverage-report.html"
+    },
+    "json": {
+      "filename": "target/swagger-coverage-results.json"
+    }
+  }
+}

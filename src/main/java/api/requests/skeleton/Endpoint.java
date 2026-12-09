@@ -16,16 +16,25 @@ public enum Endpoint {
     VISIT_TYPE("/visittype", BaseModel.class, RefResponse.class),
     ENCOUNTER_TYPE("/encountertype", BaseModel.class, RefResponse.class),
     APPOINTMENT_SERVICE("/appointmentService/all/default", BaseModel.class, AppointmentService.class),
+    CONCEPT_REFERENCE_RANGE("/conceptreferencerange", BaseModel.class, ReferenceRangeResponse.class),
+    PERSON_ATTRIBUTE_TYPE("/personattributetype", BaseModel.class, RefResponse.class),
+    SYSTEM_SETTING("/systemsetting", BaseModel.class, SystemSettingResponse.class),
 
     // Пациент
     PATIENT("/patient", CreatePatientRequest.class, PatientResponse.class),
     IDGEN_IDENTIFIER("/idgen/identifiersource/{sourceUuid}/identifier", BaseModel.class, GeneratedIdentifierResponse.class),
+    PERSON_NAME("/person/{personUuid}/name/{nameUuid}", PersonNameRequest.class, PersonNameResponse.class),
+
+    // Пользователи. PERSON нужен для удаления персоны, созданной вместе с пользователем
+    USER("/user", CreateUserRequest.class, UserResponse.class),
+    PERSON("/person", BaseModel.class, PersonResponse.class),
 
     // Встречи
     APPOINTMENT("/appointment", AppointmentRequest.class, AppointmentResponse.class),
     APPOINTMENT_STATUS_CHANGE("/appointments/{appointmentUuid}/status-change", StatusChangeRequest.class, AppointmentResponse.class),
     APPOINTMENT_SEARCH("/appointments/search", AppointmentSearchRequest.class, AppointmentResponse.class),
-    APPOINTMENT_CONFLICTS("/appointments/conflicts", AppointmentRequest.class, BaseModel.class),
+    APPOINTMENT_CONFLICTS("/appointments/conflicts", AppointmentRequest.class, AppointmentConflictsResponse.class),
+    RECURRING_APPOINTMENT("/recurring-appointments", RecurringAppointmentRequest.class, RecurringAppointmentResponse.class),
 
     // Приём
     VISIT("/visit", CreateVisitRequest.class, VisitResponse.class),

@@ -43,6 +43,7 @@ public class CreatedPatientStorage {
                     new CrudRequester(RequestSpecs.adminSpec(), Endpoint.PATIENT, ResponseSpecs.requestReturnsNoContent())
                             .purge(uuid);
                 }
+                DbClient.update(DbCleanupQueries.DELETE_UNUSED_RECURRING_PATTERNS);
             } finally {
                 // список чистим, даже если удаление упало: иначе следующий тест в этом потоке снова споткнётся о тех же пациентов
                 uuids.clear();

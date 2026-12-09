@@ -4,6 +4,7 @@ import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import common.storage.CreatedPatientStorage;
+import common.storage.CreatedUserStorage;
 
 public class BaseTest {
     public SoftAssertions softly;
@@ -21,6 +22,11 @@ public class BaseTest {
     // отдельный метод: JUnit выполнит его, даже если assertAll() выше упал
     @AfterEach
     public void cleanUpTestData() {
-        CreatedPatientStorage.deleteAll();
+        // учётные записи удаляются, даже если очистка пациентов упала
+        try {
+            CreatedPatientStorage.deleteAll();
+        } finally {
+            CreatedUserStorage.deleteAll();
+        }
     }
 }

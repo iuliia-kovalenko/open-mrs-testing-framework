@@ -7,6 +7,7 @@ import io.restassured.specification.RequestSpecification;
 import api.models.*;
 import common.reporting.StepLogger;
 import api.requests.skeleton.Endpoint;
+import api.requests.skeleton.requests.CrudRequester;
 import api.requests.skeleton.requests.ValidatedActionRequester;
 import api.requests.skeleton.requests.ValidatedCrudRequester;
 import api.requests.skeleton.requests.ValidatedSearchRequester;
@@ -31,18 +32,24 @@ public class PatientSteps {
         });
     }
 
-    // Формирование запроса на регистрацию пациента
-    public static CreatePatientRequest createPatientRequest(String openMrsId) {
+    // Случайные данные человека: имя, фамилия с уникальным окончанием, пол, дата рождения.
+    // Нужны и запросу регистрации через API, и форме регистрации в UI
+    public static PersonRequest createPersonRequest() {
         PersonNameRequest name =
                 RandomModelGenerator.generate(PersonNameRequest.class);
 
         name.setFamilyName(name.getFamilyName() + RandomData.getUniqueSuffix());
 
-        PersonRequest person = PersonRequest.builder()
+        return PersonRequest.builder()
                 .names(List.of(name))
                 .gender(RandomData.getGender())
                 .birthdate(TestDates.birthdateForAge(RandomData.getAge()))
                 .build();
+    }
+
+    // Формирование запроса на регистрацию пациента
+    public static CreatePatientRequest createPatientRequest(String openMrsId) {
+        PersonRequest person = createPersonRequest();
 
         PatientIdentifierRequest identifier = PatientIdentifierRequest.builder()
                 .identifier(openMrsId)
@@ -57,10 +64,23 @@ public class PatientSteps {
                 .build();
     }
 
+    // Запрос на регистрацию со случайными данными и новым OpenMRS ID.
+    // Кейсы валидации меняют в нём одно поле и отправляют сами
+    public static CreatePatientRequest createPatientRequest(RequestSpecification spec) {
+        return createPatientRequest(generateOpenMrsId(spec));
+    }
+
+    // Телефон пациента: атрибут типа «Telephone Number»
+    public static PersonAttributeRequest createPhoneAttribute(String phoneNumber) {
+        return PersonAttributeRequest.builder()
+                .attributeType(ReferenceSteps.getTelephoneAttributeTypeUuid())
+                .value(phoneNumber)
+                .build();
+    }
+
     // ПУ-4: создание пациента со случайными данными
     public static TestPatient createPatient(RequestSpecification spec) {
-        return createPatient(spec,
-                createPatientRequest(generateOpenMrsId(spec)));
+        return createPatient(spec, createPatientRequest(spec));
     }
 
     // Создание пациента по готовому запросу
@@ -92,6 +112,24 @@ public class PatientSteps {
                 name.getFamilyName(),
                 request.getPerson().getGender(),
                 request.getPerson().getBirthdate());
+    }
+
+    // Удаление пациента: DELETE /patient/{uuid}. OpenMRS не стирает запись, а помечает её удалённой (voided).
+    // Пациент остаётся в списке на очистку: после теста его сотрёт purge
+    public static void deletePatient(RequestSpecification spec, String uuid) {
+        StepLogger.log("Удалить пациента",
+                () -> new CrudRequester(spec, Endpoint.PATIENT, ResponseSpecs.requestReturnsNoContent())
+                        .delete(uuid));
+    }
+
+    // Изменение имени пациента: POST /person/{uuid}/name/{uuid}. UUID персоны совпадает с UUID пациента.
+    // Сервер меняет только поля, переданные в запросе
+    public static PersonNameResponse updateName(RequestSpecification spec, String patientUuid, String nameUuid,
+                                                PersonNameRequest request) {
+        return StepLogger.log("Изменить имя пациента",
+                () -> new ValidatedActionRequester<PersonNameResponse>(spec, Endpoint.PERSON_NAME,
+                        ResponseSpecs.requestReturnsOk())
+                        .post(request, patientUuid, nameUuid));
     }
 
     // Получение пациента по UUID

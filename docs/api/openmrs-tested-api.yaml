@@ -4,7 +4,7 @@ info:
   title: "OpenMRS O3 — методы, которые проверяют автотесты"
   version: "1.0"
   description: |-
-    Только методы из тест-плана (раздел 8.2) и справочники для предусловий, операций: 32.
+    Только методы из тест-плана (раздел 8.2), справочники для предусловий и удаление данных после тестов, операций: 39.
     У каждой операции в описании и в x-test-cases перечислены кейсы.
     Источник ресурсов ядра — swagger OpenMRS 2.8.10. Исправлено по поведению стенда:
     списки приходят объектом results, изменение (POST /ресурс/{uuid}) отвечает 200,
@@ -106,6 +106,75 @@ paths:
       x-test-cases:
         - "AUTH-03"
         - "AUTH-04"
+  "/user/{uuid}":
+    get:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Fetch by uuid"
+      operationId: "getUser"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "uuid"
+          in: "path"
+          description: "uuid to filter by"
+          required: true
+          type: "string"
+      responses:
+        "200":
+          description: "user response"
+          schema:
+            "$ref": "#/definitions/UserGet"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      description: |-
+        Кейсы: AUTH-04
+        Свойства учётной записи (userProperties): счётчик неверных паролей и время блокировки.
+      x-test-cases:
+        - "AUTH-04"
+    delete:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Delete or purge resource by uuid"
+      description: |-
+        Очистка после теста: учётная запись, созданная тестом (ПУ-10), удаляется полностью (purge=true). Тесты этот метод не проверяют.
+      operationId: "deleteUser"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "uuid"
+          in: "path"
+          description: "uuid to delete"
+          required: true
+          type: "string"
+        - name: "purge"
+          in: "query"
+          required: false
+          type: "boolean"
+      responses:
+        "204":
+          description: "Delete successful"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      x-test-cases: []
   "/role":
     get:
       tags:
@@ -456,6 +525,36 @@ paths:
       x-test-cases:
         - "PAT-17"
         - "APT-13"
+  "/person/{uuid}":
+    delete:
+      tags:
+        - "Сессия и пользователи"
+      summary: "Delete or purge resource by uuid"
+      description: |-
+        Очистка после теста: персона удалённой учётной записи удаляется полностью (purge=true). Тесты этот метод не проверяют.
+      operationId: "deletePerson"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "uuid"
+          in: "path"
+          description: "uuid to delete"
+          required: true
+          type: "string"
+        - name: "purge"
+          in: "query"
+          required: false
+          type: "boolean"
+      responses:
+        "204":
+          description: "Delete successful"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      x-test-cases: []
   "/person/{personUuid}/name/{nameUuid}":
     post:
       tags:
@@ -806,6 +905,46 @@ paths:
         - "VIS-09"
         - "E2E-02"
   "/visit/{uuid}":
+    get:
+      tags:
+        - "Приём"
+      summary: "Fetch by uuid"
+      operationId: "getVisit"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "uuid"
+          in: "path"
+          description: "uuid to filter by"
+          required: true
+          type: "string"
+      responses:
+        "200":
+          description: "visit response"
+          schema:
+            "$ref": "#/definitions/VisitGet"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      description: |-
+        Кейсы: VIS-06, E2E-01
+        Чтение визита после закрытия: заполнено stopDatetime.
+      x-test-cases:
+        - "VIS-06"
+        - "E2E-01"
     post:
       tags:
         - "Приём"
@@ -880,6 +1019,46 @@ paths:
       x-test-cases:
         - "VIS-05"
         - "E2E-02"
+  "/encounter/{uuid}":
+    get:
+      tags:
+        - "Приём"
+      summary: "Fetch by uuid"
+      operationId: "getEncounter"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "uuid"
+          in: "path"
+          description: "uuid to filter by"
+          required: true
+          type: "string"
+      responses:
+        "200":
+          description: "encounter response"
+          schema:
+            "$ref": "#/definitions/EncounterGet"
+        "404":
+          description: "Resource with given uuid doesn't exist"
+        "401":
+          description: "User not logged in"
+      description: |-
+        Кейсы: VIS-05
+        Чтение приёма: привязка к визиту.
+      x-test-cases:
+        - "VIS-05"
   "/obs":
     get:
       tags:
@@ -1004,10 +1183,56 @@ paths:
         "401":
           description: "User not logged in"
       description: |-
-        Кейсы: VIS-07, VIS-08
-        Диапазоны значений показателя (hiAbsolute, lowAbsolute).
+        Тесты этот метод сейчас не вызывают: границы показателя для пациента VIS-08 берёт из /conceptreferencerange.
+        Понятие показателя с его диапазонами (hiAbsolute, lowAbsolute) — для будущих тестов.
+      x-test-cases: []
+  "/conceptreferencerange":
+    get:
+      tags:
+        - "Приём"
+      summary: "Search reference ranges of a concept for a patient"
+      operationId: "getConceptReferenceRange"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "concept"
+          in: "query"
+          description: "uuid понятия показателя"
+          required: true
+          type: "string"
+        - name: "patient"
+          in: "query"
+          description: "uuid пациента: диапазон зависит от его возраста"
+          required: true
+          type: "string"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Список: для пары «понятие + пациент» — один диапазон"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/ConceptreferencerangeGet"
+      description: |-
+        Кейсы: VIS-08
+        Границы значения показателя для пациента (hiAbsolute, lowAbsolute). Без v=full границ в ответе нет. В swagger OpenMRS отсутствует, описано вручную.
       x-test-cases:
-        - "VIS-07"
         - "VIS-08"
   "/location":
     get:
@@ -1088,6 +1313,46 @@ paths:
                 type: "array"
                 items:
                   "$ref": "#/definitions/PatientidentifiertypeGet"
+      x-test-cases: []
+  "/personattributetype":
+    get:
+      tags:
+        - "Справочники"
+      summary: "Fetch all non-retired personattributetype resources or perform search"
+      description: "Тип атрибута Telephone Number: телефон пациента (PAT-06)."
+      operationId: "getAllPersonAttributeTypes"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - name: "v"
+          in: "query"
+          description: "The representation to return (ref, default, full or custom)"
+          required: false
+          type: "string"
+          enum:
+            - "ref"
+            - "default"
+            - "full"
+            - "custom"
+        - name: "q"
+          in: "query"
+          description: "The search query"
+          required: false
+          type: "string"
+      responses:
+        "401":
+          description: "User not logged in"
+        "200":
+          description: "Список"
+          schema:
+            type: "object"
+            properties:
+              results:
+                type: "array"
+                items:
+                  "$ref": "#/definitions/PersonattributetypeGet"
       x-test-cases: []
   "/visittype":
     get:
@@ -1612,6 +1877,37 @@ definitions:
       uuid:
         type: "string"
       display:
+        type: "string"
+  ConceptreferencerangeGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
+      hiAbsolute:
+        type: "number"
+      hiCritical:
+        type: "number"
+      hiNormal:
+        type: "number"
+      lowAbsolute:
+        type: "number"
+      lowCritical:
+        type: "number"
+      lowNormal:
+        type: "number"
+      units:
         type: "string"
   EncounterCreate:
     required:
@@ -2426,6 +2722,23 @@ definitions:
         type: "string"
       preferred:
         type: "boolean"
+  PersonattributetypeGet:
+    properties:
+      links:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            rel:
+              type: "string"
+              example: "self|full"
+            uri:
+              type: "string"
+              format: "uri"
+      uuid:
+        type: "string"
+      display:
+        type: "string"
   PrivilegeCreate:
     required:
       - "name"

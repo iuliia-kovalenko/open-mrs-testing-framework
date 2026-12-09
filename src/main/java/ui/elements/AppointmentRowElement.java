@@ -18,6 +18,7 @@ public class AppointmentRowElement extends BaseElement {
         element.$$("button").findBy(exactText("Check In")).click();
     }
 
+    // Кнопка «Check out» есть у встречи после отметки о приходе; открывает подтверждение
     public void checkOut() {
         element.$$("button").findBy(exactText("Check out")).click();
     }

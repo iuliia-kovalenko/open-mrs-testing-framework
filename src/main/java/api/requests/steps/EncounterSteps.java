@@ -36,24 +36,42 @@ public class EncounterSteps {
                 .build();
     }
 
+    // Отдельный показатель пациента без приёма (POST /obs).
+    // Время — на 5 секунд раньше текущего, по той же причине, что и у приёма
+    public static ObsRequest createObsRequest(String patientUuid, String concept, double value) {
+        return ObsRequest.builder()
+                .person(patientUuid)
+                .concept(concept)
+                .value(value)
+                .obsDatetime(TestDates.format(TestDates.now().minusSeconds(5)))
+                .build();
+    }
+
     public static EncounterResponse recordVitals(RequestSpecification spec, VisitResponse visit, VitalsData vitals) {
         return StepLogger.log("Записать показатели в приёме Vitals",
                 () -> new ValidatedCrudRequester<EncounterResponse>(spec, Endpoint.ENCOUNTER,
                         ResponseSpecs.entityWasCreated()).post(createVitalsRequest(visit, vitals)));
     }
 
+    public static ObsResponse recordObs(RequestSpecification spec, String patientUuid, String concept, double value) {
+        return StepLogger.log("Записать показатель со значением " + value,
+                () -> new ValidatedCrudRequester<ObsResponse>(spec, Endpoint.OBS, ResponseSpecs.entityWasCreated())
+                        .post(createObsRequest(patientUuid, concept, value)));
+    }
+
+    // Границы значения показателя для пациента. Они зависят от возраста пациента,
+    // поэтому запрашиваются по паре «понятие + пациент»; сервер возвращает один диапазон.
+    // v=full: без него в ответе нет самих границ
+    public static ReferenceRangeResponse getReferenceRange(RequestSpecification spec, String concept, String patientUuid) {
+        return new ValidatedSearchRequester<ReferenceRangeResponse>(spec, Endpoint.CONCEPT_REFERENCE_RANGE,
+                ResponseSpecs.requestReturnsOk())
+                .search(Map.of("concept", concept, "patient", patientUuid, "v", "full"))
+                .get(0);
+    }
+
     public static EncounterResponse getEncounter(RequestSpecification spec, String encounterUuid) {
         return new ValidatedCrudRequester<EncounterResponse>(spec, Endpoint.ENCOUNTER, ResponseSpecs.requestReturnsOk())
                 .get(encounterUuid);
-    }
-
-    public static List<ObsResponse> getObservationsInVisit(RequestSpecification spec,
-                                                          String patientUuid, String visitUuid) {
-        List<String> encounterUuids = VisitSteps.getVisit(spec, visitUuid).getEncounters()
-                .stream().map(RefResponse::getUuid).toList();
-        return getObservations(spec, patientUuid).stream()
-                .filter(obs -> obs.getEncounter() != null && encounterUuids.contains(obs.getEncounter().getUuid()))
-                .toList();
     }
 
     // v=default: без него поиск возвращает только uuid и display, без понятия и значения

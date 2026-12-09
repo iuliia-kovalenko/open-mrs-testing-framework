@@ -2,6 +2,7 @@ package ui.pages;
 
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.WebDriverRunner;
 import common.reporting.StepLogger;
 import ui.elements.VisitNoteForm;
 import ui.elements.VitalsForm;
@@ -13,6 +14,8 @@ import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static com.codeborne.selenide.Selenide.webdriver;
+import static com.codeborne.selenide.WebDriverConditions.urlContaining;
 
 // Карта пациента, вкладка «Patient summary»
 public class PatientChartPage extends BasePage<PatientChartPage> {
@@ -20,6 +23,9 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
     private final String patientUuid;
 
     private final ElementsCollection buttons = $$("button");
+    // Баннер пациента вверху карты: имя, пол, возраст, дата рождения, OpenMRS ID
+    private final SelenideElement banner = $("[class*='patient-banner__patientBanner']");
+    private final SelenideElement openMrsIdTag = banner.$$(".cds--tag").findBy(text("OpenMRS ID"));
     private final SelenideElement visitNoteButton = $("button[aria-label='Visit note']");
     // классы CSS-модулей: хеш в конце меняется от сборки к сборке, начало стабильно
     private final SelenideElement vitalsWidget = $("[class*='vitals-overview__widgetCard']");
@@ -27,6 +33,16 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
 
     public PatientChartPage(String patientUuid) {
         this.patientUuid = patientUuid;
+    }
+
+    // Карта, которую открыл сам интерфейс (после регистрации, из поиска): UUID пациента берём из адреса страницы
+    public static PatientChartPage openedByApp() {
+        webdriver().shouldHave(urlContaining("/chart/"));
+        return new PatientChartPage(WebDriverRunner.url().split("/patient/")[1].split("/")[0]);
+    }
+
+    public String getPatientUuid() {
+        return patientUuid;
     }
 
     @Override
@@ -39,33 +55,56 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
         return "карту пациента";
     }
 
+    public PatientChartPage checkPatientName(String patientName) {
+        StepLogger.log("Проверить имя пациента в баннере карты: " + patientName, () -> {
+            banner.shouldHave(text(patientName));
+        });
+        return this;
+    }
+
+    public PatientChartPage checkOpenMrsId(String openMrsId) {
+        StepLogger.log("Проверить OpenMRS ID в баннере карты: " + openMrsId, () -> {
+            openMrsIdTag.shouldHave(text(openMrsId));
+        });
+        return this;
+    }
+
+    // OpenMRS ID, который сервер присвоил пациенту: в баннере он подписан «OpenMRS ID: 1000RCF»
+    public String getOpenMrsId() {
+        String tagText = openMrsIdTag.shouldBe(visible).getText();
+        return tagText.substring(tagText.indexOf(':') + 1).trim();
+    }
+
     public PatientChartPage recordVitals(double temperature, double weight, double height) {
         StepLogger.log("Ввести и сохранить показатели: температура " + format(temperature)
                 + ", вес " + format(weight) + ", рост " + format(height), () -> {
             buttons.findBy(exactText("Record vitals")).click();
-            vitalsForm().fill(format(temperature), format(weight), format(height)).save();
+            vitalsForm().save(format(temperature), format(weight), format(height));
         });
         return this;
     }
 
-    public PatientChartPage checkVitalsFormValues(double temperature, double weight, double height) {
-        StepLogger.log("Проверить значения в открытой форме показателей", () -> {
-            vitalsForm().checkValues(format(temperature), format(weight), format(height));
+    // Ввести значения, не сохраняя форму
+    public PatientChartPage enterVitals(double temperature, double weight) {
+        StepLogger.log("Открыть форму показателей и ввести температуру " + format(temperature)
+                + " и вес " + format(weight), () -> {
+            buttons.findBy(exactText("Record vitals")).click();
+            vitalsForm().enter(format(temperature), format(weight));
         });
         return this;
     }
 
-    private VitalsForm vitalsForm() {
-        return new VitalsForm($("input[id$='-weight']").closest("form"));
+    public PatientChartPage saveVitals() {
+        StepLogger.log("Сохранить форму показателей", () -> {
+            vitalsForm().save();
+        });
+        return this;
     }
 
-    public PatientChartPage endVisit() {
-        StepLogger.log("Завершить активный визит", () -> {
-            SelenideElement banner = $("header[aria-label='patient banner']");
-            banner.$("button[id^='patient-actions-menu-trigger-']").click();
-            $$("[role='menuitem']").filter(visible).findBy(exactText("End active visit")).click();
-            $$("[role='dialog']").findBy(visible)
-                    .$$("button").findBy(exactText("End Visit")).click();
+    public PatientChartPage checkVitalsFormValues(double temperature, double weight) {
+        StepLogger.log("Проверить, что в форме показателей остались температура " + format(temperature)
+                + " и вес " + format(weight), () -> {
+            vitalsForm().shouldHaveValues(format(temperature), format(weight));
         });
         return this;
     }
@@ -93,8 +132,16 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
         return this;
     }
 
+    public PatientAppointmentsPage openAppointments() {
+        return new PatientAppointmentsPage(patientUuid).open();
+    }
+
     public PatientVisitsPage openVisits() {
         return new PatientVisitsPage(patientUuid).open();
+    }
+
+    private static VitalsForm vitalsForm() {
+        return new VitalsForm($("input[id$='-weight']").closest("form"));
     }
 
     // Интерфейс показывает 70 и 36.6, а не 70.0

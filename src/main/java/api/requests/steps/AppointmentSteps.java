@@ -67,6 +67,49 @@ public class AppointmentSteps {
                         .post(request));
     }
 
+    // Запрос еженедельных встреч: первая — в start, всего count встреч в тот же день недели и в то же время
+    public static RecurringAppointmentRequest createWeeklyAppointmentsRequest(
+            TestPatient patient, ZonedDateTime start, int count) {
+
+        return RecurringAppointmentRequest.builder()
+                .appointmentRequest(createAppointmentRequest(patient, start))
+                .recurringPattern(RecurringPattern.builder()
+                        .type("WEEK")
+                        .period(1)
+                        .frequency(count)
+                        .daysOfWeek(List.of(start.getDayOfWeek().name()))
+                        .build())
+                .build();
+    }
+
+    // Создание повторяющихся встреч: сервер сам рассчитывает даты по шаблону и возвращает все встречи
+    public static List<AppointmentResponse> createRecurringAppointments(
+            RequestSpecification spec, RecurringAppointmentRequest request) {
+
+        return StepLogger.log("Создать повторяющиеся записи на приём",
+                () -> Arrays.stream(new ActionRequester(
+                                spec,
+                                Endpoint.RECURRING_APPOINTMENT,
+                                ResponseSpecs.requestReturnsOk())
+                                .post(request)
+                                .extract()
+                                .as(RecurringAppointmentResponse[].class))
+                        .map(RecurringAppointmentResponse::getAppointmentDefaultResponse)
+                        .toList());
+    }
+
+    // Изменение встречи (перенос на другое время): тот же POST /appointment, но с UUID встречи в запросе
+    public static AppointmentResponse updateAppointment(
+            RequestSpecification spec, AppointmentRequest request) {
+
+        return StepLogger.log("Изменить запись на приём",
+                () -> new ValidatedActionRequester<AppointmentResponse>(
+                        spec,
+                        Endpoint.APPOINTMENT,
+                        ResponseSpecs.requestReturnsOk())
+                        .post(request));
+    }
+
     // Изменение статуса встречи
     public static AppointmentResponse changeStatus(
             RequestSpecification spec,
@@ -101,16 +144,43 @@ public class AppointmentSteps {
             String patientUuid,
             ZonedDateTime day) {
 
-        ZonedDateTime start = day.toLocalDate()
-                .atStartOfDay(day.getZone());
+        return search(spec, searchRequestForDays(patientUuid, day, 1).build());
+    }
 
-        AppointmentSearchRequest request =
-                AppointmentSearchRequest.builder()
-                        .patientUuid(patientUuid)
-                        .startDate(TestDates.format(start))
-                        .endDate(TestDates.format(
-                                start.plusDays(1).minusSeconds(1)))
-                        .build();
+    // Поиск встреч пациента на указанную дату в одном статусе
+    public static List<AppointmentResponse> searchByDate(
+            RequestSpecification spec,
+            String patientUuid,
+            ZonedDateTime day,
+            AppointmentStatus status) {
+
+        return search(spec, searchRequestForDays(patientUuid, day, 1)
+                .status(status.getValue())
+                .build());
+    }
+
+    // Поиск встреч пациента за days дней, начиная с даты day
+    public static List<AppointmentResponse> searchByDays(
+            RequestSpecification spec,
+            String patientUuid,
+            ZonedDateTime day,
+            int days) {
+
+        return search(spec, searchRequestForDays(patientUuid, day, days).build());
+    }
+
+    // Поиск встреч всех пациентов на указанную дату
+    public static List<AppointmentResponse> searchAllByDate(
+            RequestSpecification spec,
+            ZonedDateTime day) {
+
+        return search(spec, searchRequestForDays(null, day, 1).build());
+    }
+
+    // Сервер возвращает встречи по возрастанию времени начала (проверяет APT-04)
+    private static List<AppointmentResponse> search(
+            RequestSpecification spec,
+            AppointmentSearchRequest request) {
 
         AppointmentResponse[] responses =
                 new ActionRequester(
@@ -122,6 +192,29 @@ public class AppointmentSteps {
                         .as(AppointmentResponse[].class);
 
         return Arrays.asList(responses);
+    }
+
+    // Период поиска: с начала дня day на days дней. Без пациента (null) поле не отправляется —
+    // сервер ищет встречи всех пациентов
+    private static AppointmentSearchRequest.AppointmentSearchRequestBuilder searchRequestForDays(
+            String patientUuid, ZonedDateTime day, int days) {
+
+        ZonedDateTime start = day.toLocalDate()
+                .atStartOfDay(day.getZone());
+
+        return AppointmentSearchRequest.builder()
+                .patientUuid(patientUuid)
+                .startDate(TestDates.format(start))
+                .endDate(TestDates.format(
+                        start.plusDays(days).minusSeconds(1)));
+    }
+
+    // Конфликты новой встречи: встречи, с которыми она пересекается, по типу конфликта (ответ 200).
+    // Сервер только предупреждает о конфликте и сохранить встречу не мешает (правило R8)
+    public static AppointmentConflictsResponse getConflicts(RequestSpecification spec, AppointmentRequest request) {
+        return new ValidatedActionRequester<AppointmentConflictsResponse>(spec, Endpoint.APPOINTMENT_CONFLICTS,
+                ResponseSpecs.requestReturnsOk())
+                .post(request);
     }
 
     // Если конфликтов нет, сервер отвечает 204 без тела — это и проверяет спецификация

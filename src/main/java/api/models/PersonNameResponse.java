@@ -14,5 +14,6 @@ import lombok.NoArgsConstructor;
 public class PersonNameResponse extends BaseModel {
     private String uuid;
     private String givenName;
+    private String middleName;
     private String familyName;
 }

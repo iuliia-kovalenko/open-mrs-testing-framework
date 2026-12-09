@@ -1,5 +1,6 @@
 package api.generators;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -26,19 +27,44 @@ public class TestDates {
 
     // Дата рождения человека, которому сейчас age лет
     public static String birthdateForAge(int age) {
-        return now().toLocalDate().minusYears(age).format(DATE);
+        return birthdateForAge(age, 0);
+    }
+
+    // Дата рождения человека, которому сейчас years лет и months месяцев.
+    // Так интерфейс регистрации рассчитывает дату рождения по примерному возрасту
+    public static String birthdateForAge(int years, int months) {
+        return now().toLocalDate().minusYears(years).minusMonths(months).format(DATE);
+    }
+
+    // Дата рождения человека, которому завтра исполнится age лет: сегодня ему age лет без одного дня
+    public static String birthdateForAgeMinusOneDay(int age) {
+        return now().toLocalDate().minusYears(age).plusDays(1).format(DATE);
+    }
+
+    // Дата без времени через days дней от сегодня (0 — сегодня, отрицательное — в прошлом)
+    public static String dateFromToday(int days) {
+        return now().toLocalDate().plusDays(days).format(DATE);
     }
 
     // Сегодня в указанный час (встреча в прошлом допустима — правило R9)
     public static ZonedDateTime todayAt(int hour) {
-        return now().toLocalDate()
-                .atTime(hour, 0).atZone(ZoneOffset.UTC);
+        return dayFromTodayAt(0, hour);
     }
 
     // Завтра в указанный час
     public static ZonedDateTime tomorrowAt(int hour) {
-        return now().toLocalDate().plusDays(1)
+        return dayFromTodayAt(1, hour);
+    }
+
+    // Через days дней от сегодня в указанный час
+    public static ZonedDateTime dayFromTodayAt(int days, int hour) {
+        return now().toLocalDate().plusDays(days)
                 .atTime(hour, 0).atZone(ZoneOffset.UTC);
+    }
+
+    // Время из ответа встречи (миллисекунды Unix epoch) — в дату и время по UTC
+    public static ZonedDateTime fromEpochMillis(long epochMillis) {
+        return Instant.ofEpochMilli(epochMillis).atZone(ZoneOffset.UTC);
     }
 
     public static String format(ZonedDateTime dateTime) {

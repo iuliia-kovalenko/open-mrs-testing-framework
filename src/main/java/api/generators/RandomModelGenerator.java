@@ -1,7 +1,5 @@
 package api.generators;
 
-// Основан на генераторе из nbank-tests.
-
 import com.github.curiousoddman.rgxgen.RgxGen;
 
 import java.lang.reflect.Field;
@@ -17,6 +15,9 @@ public class RandomModelGenerator {
         try {
             T instance = clazz.getDeclaredConstructor().newInstance();
             for (Field field : getAllFields(clazz)) {
+                if (field.isAnnotationPresent(NotGenerated.class)) {
+                    continue;
+                }
                 field.setAccessible(true);
 
                 Object value;

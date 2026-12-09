@@ -15,4 +15,8 @@ public class PersonRequest extends BaseModel {
     private List<PersonNameRequest> names;
     private String gender;      // значение из Gender
     private String birthdate;   // 1990-05-10
+    // true — дата рождения рассчитана по примерному возрасту, а не известна точно
+    private Boolean birthdateEstimated;
+    private List<PersonAddress> addresses;
+    private List<PersonAttributeRequest> attributes;
 }

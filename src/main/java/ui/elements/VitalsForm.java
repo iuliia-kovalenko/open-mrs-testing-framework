@@ -3,35 +3,47 @@ package ui.elements;
 import com.codeborne.selenide.SelenideElement;
 
 import static com.codeborne.selenide.Condition.exactText;
-import static com.codeborne.selenide.Condition.value;
-import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.Condition.exactValue;
 
+// Форма «Record vitals» в боковой панели карты пациента.
+// У полей id вида ":r2g:-temperature": начало меняется, окончание стабильно.
 public class VitalsForm extends BaseElement {
-
-    // Префикс id генерируется при открытии формы, суффикс соответствует полю.
-    private final SelenideElement temperatureField = find("input[id$='-temperature']");
-    private final SelenideElement weightField = find("input[id$='-weight']");
-    private final SelenideElement heightField = find("input[id$='-height']");
 
     public VitalsForm(SelenideElement element) {
         super(element);
     }
 
-    public VitalsForm fill(String temperature, String weight, String height) {
-        // Форма перерисовывает поле при вводе, поэтому отправляем значения через type().
-        temperatureField.type(temperature);
-        weightField.type(weight);
-        heightField.type(height);
-        return this;
+    // type(), а не setValue(): форма перерисовывает поле при каждом изменении,
+    // и при быстром вводе setValue() в поле остаётся только последняя цифра
+    public void save(String temperature, String weight, String height) {
+        enter(temperature, weight);
+        height().type(height);
+        save();
+    }
+
+    public void enter(String temperature, String weight) {
+        temperature().type(temperature);
+        weight().type(weight);
     }
 
     public void save() {
         element.$$("button").findBy(exactText("Save and close")).click();
     }
 
-    public void checkValues(String temperature, String weight, String height) {
-        temperatureField.shouldBe(visible).shouldHave(value(temperature));
-        weightField.shouldBe(visible).shouldHave(value(weight));
-        heightField.shouldBe(visible).shouldHave(value(height));
+    public void shouldHaveValues(String temperature, String weight) {
+        temperature().shouldHave(exactValue(temperature));
+        weight().shouldHave(exactValue(weight));
+    }
+
+    private SelenideElement temperature() {
+        return find("input[id$='-temperature']");
+    }
+
+    private SelenideElement weight() {
+        return find("input[id$='-weight']");
+    }
+
+    private SelenideElement height() {
+        return find("input[id$='-height']");
     }
 }
