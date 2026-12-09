@@ -1,0 +1,36 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/appointment</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;serviceUuid&quot;: &quot;1ef43565-9c96-4f58-bfd2-c864c7cedac1&quot;,
+    &quot;locationUuid&quot;: &quot;44c3efb0-2583-4c80-a79e-1f756a03c0a1&quot;,
+    &quot;startDateTime&quot;: &quot;2026-12-10T10:00:00.000+0000&quot;,
+    &quot;endDateTime&quot;: &quot;2026-12-10T10:30:00.000+0000&quot;,
+    &quot;appointmentKind&quot;: &quot;Scheduled&quot;,
+    &quot;comments&quot;: &quot;autotest xiiwsccd&quot;
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Authorization: [ BLACKLISTED ]</div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/appointment&#39; -H &#39;Authorization: [ BLACKLISTED ]&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;serviceUuid&quot;: &quot;1ef43565-9c96-4f58-bfd2-c864c7cedac1&quot;,
+    &quot;locationUuid&quot;: &quot;44c3efb0-2583-4c80-a79e-1f756a03c0a1&quot;,
+    &quot;startDateTime&quot;: &quot;2026-12-10T10:00:00.000+0000&quot;,
+    &quot;endDateTime&quot;: &quot;2026-12-10T10:30:00.000+0000&quot;,
+    &quot;appointmentKind&quot;: &quot;Scheduled&quot;,
+    &quot;comments&quot;: &quot;autotest xiiwsccd&quot;
+}&#39;
+    </div>
+

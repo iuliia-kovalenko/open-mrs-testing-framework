@@ -1,0 +1,32 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/obs</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;concept&quot;: &quot;5088AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+    &quot;value&quot;: 24.9,
+    &quot;person&quot;: &quot;59f21849-c806-4d34-9ccb-1def5844a509&quot;,
+    &quot;obsDatetime&quot;: &quot;2026-12-09T16:43:18.068+0000&quot;
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Authorization: [ BLACKLISTED ]</div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/obs&#39; -H &#39;Authorization: [ BLACKLISTED ]&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;concept&quot;: &quot;5088AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+    &quot;value&quot;: 24.9,
+    &quot;person&quot;: &quot;59f21849-c806-4d34-9ccb-1def5844a509&quot;,
+    &quot;obsDatetime&quot;: &quot;2026-12-09T16:43:18.068+0000&quot;
+}&#39;
+    </div>
+
