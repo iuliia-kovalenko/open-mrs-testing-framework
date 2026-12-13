@@ -16,7 +16,6 @@ import base.BaseTest;
 import common.annotations.WithPatient;
 import common.reporting.StepLogger;
 import io.restassured.specification.RequestSpecification;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
