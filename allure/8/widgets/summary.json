@@ -1,1 +1,1 @@
-{"reportName":"OpenMRS autotests: release/2.0.0","testRuns":[],"statistic":{"failed":0,"broken":0,"skipped":5,"passed":69,"unknown":0,"total":74},"time":{"start":1797188494604,"stop":1797188627387,"duration":132783,"minDuration":0,"maxDuration":29143,"sumDuration":312932}}
+{"reportName":"OpenMRS autotests: release/2.0.0","testRuns":[],"statistic":{"failed":0,"broken":0,"skipped":5,"passed":69,"unknown":0,"total":74},"time":{"start":1797189559668,"stop":1797189688630,"duration":128962,"minDuration":0,"maxDuration":28814,"sumDuration":296822}}
