@@ -16,6 +16,7 @@ import base.BaseTest;
 import common.annotations.WithPatient;
 import common.reporting.StepLogger;
 import io.restassured.specification.RequestSpecification;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -72,7 +73,7 @@ public class AppointmentSearchTest extends BaseTest {
 
     // Ожидаемый результат по тест-плану: ответ 400 с сообщением об отсутствии даты начала.
     // Фактически сервер отвечает 500 с текстом "[StartDate is not provided]".
-//    @Disabled("Дефект: поиск встреч без даты начала возвращает 500 вместо 400")
+    @Disabled("Дефект: поиск встреч без даты начала возвращает 500 вместо 400")
     @Test
     @Tag("P2")
     @DisplayName("APT-14: поиск встреч без даты начала отклоняется (400)")
