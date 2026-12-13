@@ -30,8 +30,19 @@ image() {
   echo "${ref}, built ${created:0:10}, ${digest:0:19}"
 }
 
+# ОС машины, где идут тесты; в CI к ней добавляется версия образа раннера GitHub (переменная ImageVersion раннера)
+os_name() {
+  if [ -f /etc/os-release ]; then
+    (. /etc/os-release && echo "$PRETTY_NAME")
+  elif command -v sw_vers > /dev/null; then
+    echo "$(sw_vers -productName) $(sw_vers -productVersion)"
+  else
+    uname -sr
+  fi
+}
+
 PLATFORM=$(api systeminformation | jq -r '.systemInfo["SystemInfo.title.openmrsInformation"]["SystemInfo.OpenMRSInstallation.openmrsVersion"] // "unavailable"' | tr -s ' ' || echo unavailable)
-BROWSERS=$(jq -r 'to_entries | sort_by(.key) | map("\(.key) \(.value.default)") | join(", ")' config/browsers.json)
+BROWSERS="$(jq -r 'to_entries | sort_by(.key) | map("\(.key) \(.value.default)") | join(", ")' config/browsers.json) (Selenoid, Linux containers)"
 THREADS=$(prop junit.jupiter.execution.parallel.config.fixed.parallelism src/test/resources/junit-platform.properties)
 JAVA=$(java -XshowSettings:properties -version 2>&1 | awk -F' = ' '/java.runtime.version/ {v=$2} /java.vendor =/ {n=$2} END {print v " (" n ")"}')
 
@@ -49,6 +60,7 @@ Database=$(image_ref db)
 Browsers=${BROWSERS}
 Threads=${THREADS}
 Java=${JAVA}
+OS=$(os_name)${ImageVersion:+ (GitHub runner image ${ImageVersion})}
 Branch=${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}}
 Commit=$(git rev-parse --short HEAD)
 EOF
