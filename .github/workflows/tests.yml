@@ -167,6 +167,11 @@ jobs:
               target/swagger-coverage-results.json >> "$GITHUB_OUTPUT"
           fi
 
+      # Виджет Environment в отчёте Allure: версии OpenMRS и модулей, образы стенда, браузеры, потоки, Java, ОС, ветка
+      - name: Describe environment for Allure
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        run: scripts/allure-environment.sh
+
       - name: Save Allure results
         if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
         uses: actions/upload-artifact@v7

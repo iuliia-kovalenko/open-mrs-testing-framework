@@ -84,6 +84,10 @@ API-кейсы из тест-плана, которые не автоматиз�
    ```bash
    mvn allure:serve
    ```
+   Чтобы в отчёте был заполнен блок Environment (версии OpenMRS и модулей, образы стенда, браузеры, потоки, Java, ОС, ветка и коммит), перед этим, пока стенд поднят:
+   ```bash
+   scripts/allure-environment.sh
+   ```
 
 ## Покрытие API
 
@@ -133,7 +137,7 @@ Workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) (GitHub Ac
 2. Поднимает стенд и Selenoid (`docker compose up -d`), скачивает образы браузеров и ждёт готовности стенда. Без кеша стенд создаёт базу, это 10–20 минут. Готовая база сохраняется в кеш GitHub Actions до тестов (`scripts/stand-data.sh`), и следующие прогоны поднимают стенд с ней за несколько минут. Кеш создаётся заново, когда выходит новый образ backend или db или меняется `docker-compose.yml`. Если стенд с кешем не поднимается, кеш можно удалить: Actions → Caches.
 3. Запускает все API- и UI-тесты в Chrome параллельно, затем E2E-03 в Firefox.
 4. Строит отчёт о покрытии API и проверяет порог покрытия: если покрытие ниже порога, прогон падает (см. «Порог покрытия»).
-5. Сохраняет результаты Allure и отчёт о покрытии в артефактах прогона: страница прогона → Artifacts.
+5. Сохраняет результаты Allure и отчёт о покрытии в артефактах прогона: страница прогона → Artifacts. К результатам Allure добавляется описание окружения для блока Environment (`scripts/allure-environment.sh`).
 6. Из release-веток и main (после слияния, не из PR) публикует отчёты на GitHub Pages: https://iuliia-kovalenko.github.io/open-mrs-testing-framework/
    - `allure/` — отчёт Allure последнего прогона с трендами; ветка указана в названии отчёта; хранятся 20 последних прогонов, каждый в `allure/<номер прогона>/`;
    - `coverage/` — отчёт о покрытии API последнего прогона.
@@ -174,6 +178,7 @@ open-mrs-testing-framework
 │   └── api/
 │       └── openmrs-tested-api.yaml    # методы, которые проверяют тесты: основа отчёта о покрытии API
 ├── scripts/
+│   ├── allure-environment.sh      # окружение прогона для блока Environment в отчёте Allure
 │   ├── notify-telegram.sh         # сообщение об итогах прогона CI в Telegram
 │   ├── pull-browser-images.sh     # скачать образ браузера для Selenoid
 │   ├── stand-data.sh              # сохранить и восстановить базу стенда (кеш CI)
