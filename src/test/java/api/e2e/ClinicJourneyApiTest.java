@@ -1,23 +1,34 @@
 package api.e2e;
 
 import base.BaseTest;
-import db.DbClient;
-import db.DbQueries;
-import db.DbSteps;
-import db.rows.*;
-import generators.RandomModelGenerator;
-import generators.TestDates;
+import api.db.DbClient;
+import api.db.DbQueries;
+import api.db.DbSteps;
+import api.db.rows.AppointmentRow;
+import api.db.rows.PatientIdentifierRow;
+import api.db.rows.PersonNameRow;
+import api.db.rows.PersonRow;
+import api.db.rows.VisitRow;
+import api.generators.RandomModelGenerator;
+import api.generators.TestDates;
 import io.restassured.specification.RequestSpecification;
-import models.*;
+import api.models.AppointmentRequest;
+import api.models.AppointmentResponse;
+import api.models.AppointmentStatus;
+import api.models.EncounterResponse;
+import api.models.PatientResponse;
+import api.models.TestPatient;
+import api.models.VisitResponse;
+import api.models.VitalsData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import reporting.StepLogger;
-import requests.steps.AppointmentSteps;
-import requests.steps.EncounterSteps;
-import requests.steps.PatientSteps;
-import requests.steps.VisitSteps;
-import specs.RequestSpecs;
+import common.reporting.StepLogger;
+import api.requests.steps.AppointmentSteps;
+import api.requests.steps.EncounterSteps;
+import api.requests.steps.PatientSteps;
+import api.requests.steps.VisitSteps;
+import api.specs.RequestSpecs;
 
 import java.util.List;
 

@@ -14,6 +14,11 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- какие теги запускать; профиль smoke подставляет P0 -->
         <groups></groups>
+        <!-- Порог покрытия API в процентах (mvn exec:java@api-coverage-gate), равен текущему покрытию с округлением вниз:
+             методы — 35 из 39 (89,7%), условия — 116 из 231 (50,2%). Покрытие не должно снижаться;
+             новые тесты подняли покрытие — подними порог. Разово можно задать -Dapi.coverage.min.operations=... -->
+        <api.coverage.min.operations>89</api.coverage.min.operations>
+        <api.coverage.min.conditions>50</api.coverage.min.conditions>
     </properties>
 
     <dependencyManagement>
@@ -26,7 +31,16 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <!-- Транзитивные зависимости rest-assured — версии без известных уязвимостей (как в nbank-tests) -->
+            <!-- Одна версия Jackson для всех модулей: swagger-coverage приносит старые jackson-datatype-jsr310
+                 и jackson-dataformat-yaml, которые не совпадают с jackson-databind -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>2.23.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- Транзитивные зависимости rest-assured — версии без известных уязвимостей -->
             <dependency>
                 <groupId>org.apache.httpcomponents</groupId>
                 <artifactId>httpclient</artifactId>
@@ -50,7 +64,7 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
+            <!-- без scope test: аннотации и extensions лежат в src/main (common), им нужен JUnit -->
         </dependency>
         <dependency>
             <groupId>org.junit.platform</groupId>
@@ -105,6 +119,40 @@
             <version>2.29.0</version>
             <scope>test</scope>
         </dependency>
+        <!-- Allure: действия и проверки Selenide становятся шагами отчёта, при падении шага — скриншот -->
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-selenide</artifactId>
+            <version>2.29.0</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Selenide: UI-тесты, браузер в Selenoid -->
+        <dependency>
+            <groupId>com.codeborne</groupId>
+            <artifactId>selenide</artifactId>
+            <version>7.10.1</version>
+        </dependency>
+
+        <!-- Прокси Selenide (ПУ-8): подмена ответа сервера в UI-тестах PAT-19, APT-16, VIS-12 -->
+        <dependency>
+            <groupId>com.codeborne</groupId>
+            <artifactId>selenide-proxy</artifactId>
+            <version>7.10.1</version>
+        </dependency>
+
+        <!-- Покрытие API (swagger-coverage): фильтр RestAssured записывает каждый запрос в target/swagger-coverage-output -->
+        <dependency>
+            <groupId>com.github.viclovsky</groupId>
+            <artifactId>swagger-coverage-rest-assured</artifactId>
+            <version>1.5.0</version>
+            <exclusions>
+                <!-- logback нужен только утилите отчёта; старая версия с уязвимостями тестам не нужна -->
+                <exclusion>
+                    <groupId>ch.qos.logback</groupId>
+                    <artifactId>logback-classic</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
 
     <build>
@@ -120,6 +168,28 @@
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
+            <!-- mvn checkstyle:check — проверка кода по правилам checkstyle.xml (main и test).
+                 В CI выполняется до тестов: при нарушениях прогон падает, стенд не поднимается -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <configuration>
+                    <configLocation>checkstyle.xml</configLocation>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                    <consoleOutput>true</consoleOutput>
+                    <failOnViolation>true</failOnViolation>
+                    <violationSeverity>warning</violationSeverity>
+                </configuration>
+                <dependencies>
+                    <!-- версия самого Checkstyle: у плагина по умолчанию старая, без поддержки синтаксиса Java 21 -->
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>14.5.0</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
             <!-- mvn allure:serve — открыть отчёт, mvn allure:report — собрать отчёт в target/site -->
             <plugin>
                 <groupId>io.qameta.allure</groupId>
@@ -128,6 +198,75 @@
                 <configuration>
                     <reportVersion>2.29.0</reportVersion>
                 </configuration>
+            </plugin>
+            <!-- mvn exec:java@swagger-coverage — отчёт о покрытии API после прогона тестов:
+                 запросы из target/swagger-coverage-output сравниваются с docs/api/openmrs-tested-api.yaml,
+                 отчёт — target/swagger-coverage-report.html (настройки — swagger-coverage-config.json).
+                 Утилита swagger-coverage-commandline подключена зависимостью плагина, поэтому скачивать её не нужно -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.8.0</version>
+                <executions>
+                    <execution>
+                        <id>swagger-coverage</id>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>com.github.viclovsky.swagger.coverage.CommandLine</mainClass>
+                            <includeProjectDependencies>false</includeProjectDependencies>
+                            <includePluginDependencies>true</includePluginDependencies>
+                            <!-- утилита завершает работу через System.exit — без этого она завершила бы и Maven -->
+                            <blockSystemExit>true</blockSystemExit>
+                            <!-- без этой настройки утилита печатает весь swagger и каждый запрос с заголовком Authorization -->
+                            <systemProperties>
+                                <systemProperty>
+                                    <key>logback.configurationFile</key>
+                                    <value>swagger-coverage-logback.xml</value>
+                                </systemProperty>
+                            </systemProperties>
+                            <arguments>
+                                <argument>-s</argument>
+                                <argument>docs/api/openmrs-tested-api.yaml</argument>
+                                <argument>-i</argument>
+                                <argument>target/swagger-coverage-output</argument>
+                                <argument>-c</argument>
+                                <argument>swagger-coverage-config.json</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- mvn exec:java@api-coverage-gate — Quality Gate после отчёта: сборка падает,
+                         если покрытие ниже порогов api.coverage.min.* (итоги — target/swagger-coverage-results.json) -->
+                    <execution>
+                        <id>api-coverage-gate</id>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>common.reporting.ApiCoverageGate</mainClass>
+                            <arguments>
+                                <argument>target/swagger-coverage-results.json</argument>
+                                <argument>${api.coverage.min.operations}</argument>
+                                <argument>${api.coverage.min.conditions}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.github.viclovsky</groupId>
+                        <artifactId>swagger-coverage-commandline</artifactId>
+                        <version>1.5.0</version>
+                    </dependency>
+                    <!-- Jackson — как в официальной сборке утилиты: Maven сам подбирает старую jackson-annotations,
+                         и утилита падает с ClassNotFoundException: JsonKey -->
+                    <dependency>
+                        <groupId>com.fasterxml.jackson.core</groupId>
+                        <artifactId>jackson-annotations</artifactId>
+                        <version>2.12.3</version>
+                    </dependency>
+                </dependencies>
             </plugin>
         </plugins>
     </build>
@@ -139,6 +278,42 @@
             <properties>
                 <groups>P0</groups>
             </properties>
+        </profile>
+        <!-- mvn test -Papi — только API-тесты (src/test/java/api) -->
+        <profile>
+            <id>api</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <version>3.5.2</version>
+                        <configuration>
+                            <includes>
+                                <include>**/api/**/*Test.java</include>
+                            </includes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- mvn test -Pui — только UI-тесты (src/test/java/ui) -->
+        <profile>
+            <id>ui</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <version>3.5.2</version>
+                        <configuration>
+                            <includes>
+                                <include>**/ui/**/*Test.java</include>
+                            </includes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
         </profile>
     </profiles>
 </project>

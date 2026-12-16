@@ -1,0 +1,23 @@
+package ui.elements;
+
+import com.codeborne.selenide.SelenideElement;
+import org.openqa.selenium.By;
+
+// Элемент страницы, у которого есть свои поля: строка таблицы, карточка, плашка.
+// Поиск внутри элемента, а не по всей странице.
+public abstract class BaseElement {
+
+    protected final SelenideElement element;
+
+    protected BaseElement(SelenideElement element) {
+        this.element = element;
+    }
+
+    protected SelenideElement find(By selector) {
+        return element.find(selector);
+    }
+
+    protected SelenideElement find(String cssSelector) {
+        return element.find(cssSelector);
+    }
+}

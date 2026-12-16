@@ -1,0 +1,12 @@
+<!-- Логи утилиты swagger-coverage (mvn exec:java@swagger-coverage). По умолчанию она печатает весь swagger
+     и каждый записанный запрос вместе с заголовком Authorization — оставляем только предупреждения и ошибки -->
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss} %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

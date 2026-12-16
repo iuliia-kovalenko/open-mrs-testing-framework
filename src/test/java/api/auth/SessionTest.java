@@ -1,16 +1,16 @@
 package api.auth;
 
 import base.BaseTest;
-import configs.Config;
+import api.configs.Config;
 import io.restassured.response.ValidatableResponse;
-import models.SessionResponse;
+import api.models.SessionResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import requests.skeleton.Endpoint;
-import requests.skeleton.requests.SessionRequester;
-import specs.RequestSpecs;
-import specs.ResponseSpecs;
+import api.requests.skeleton.Endpoint;
+import api.requests.skeleton.requests.SessionRequester;
+import api.specs.RequestSpecs;
+import api.specs.ResponseSpecs;
 
 public class SessionTest extends BaseTest {
 
